@@ -25,6 +25,7 @@
 #include "parallel.h"
 #include "scsp.h"
 #include "state_io.h"
+#include "prot0229.h"
 #include "../../third_party/mame/m68000/m68000.h"
 #include "hud_names.h"
 #include <array>
@@ -551,6 +552,7 @@ private:
 	const std::vector<u8> &m_rom, &m_data;
 	i960_device m_cpu;
 	std::unique_ptr<i960rec::runtime> m_rec;
+	prot0229 m_prot0229;   // (Dead or Alive: game::info::prot_0229)
 	i960rec::native_stats m_native_stats;
 	void map_plain_pages(i960rec::runtime &r);
 	std::unique_ptr<sharc_glue> m_tgp;

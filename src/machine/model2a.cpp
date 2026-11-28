@@ -603,6 +603,7 @@ uint64_t model2a::tgp_now() const
 void model2a::reset()
 {
 	render_wait();
+	m_prot0229.reset();
 	m_snd_queue.clear();
 	m_snd_next = 0;
 	m_cur_2d.reset();   // (what was kept for drawing pictures again belongs to the run before)
@@ -1530,6 +1531,7 @@ template <typename W> static void write16_halves(u32 data, u32 mem_mask, W w)
 
 u32 model2a::dev_read(u32 a, u32 mem_mask)
 {
+	if (game::get().prot_0229 && m_prot0229.covers(a)) return m_prot0229.read(a, mem_mask);   // (Dead or Alive)
 	// geometrizer
 	if (a >= 0x00800000 && a < 0x00804000) {
 		if (a - 0x00800000 == 0x2008) return m_geo_write_start;
@@ -1635,6 +1637,7 @@ u32 model2a::dev_read(u32 a, u32 mem_mask)
 
 void model2a::dev_write(u32 a, u32 data, u32 mem_mask)
 {
+	if (game::get().prot_0229 && m_prot0229.covers(a)) { m_prot0229.write(a, data, mem_mask); return; }   // (Dead or Alive)
 	if (a >= 0x00800000 && a < 0x00804000) {   // geo_w: the geometrizer's command port (no 3D yet)
 		const u32 address = a - 0x00800000;
 		if (address < 0x1000) {
@@ -2393,7 +2396,7 @@ void model2a::draw_2d(bool polygons, bool parts)
 	if (m_palette_dirty)
 		for (int i = 0; i < 0x1000; i++) set_pen(i);
 	const int s = m_scale, e = m_ext, w = WIDTH + 2 * e;
-	const bool wide = wide_frame();
+	const bool wide = wide_frame() && (VF2_FEATURES || !game::get().wide_2d || game::get().wide_2d(*this));
 	const rectangle clip(0, WIDTH - 1, 0, HEIGHT - 1);
 	m_tiles.update(m_pens.data());
 	// the 2D at the arcade's resolution, its column 0 at e; in a wide frame the backdrop's maps
