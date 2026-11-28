@@ -1303,6 +1303,7 @@ void model2a::run_frame()
 	if (game::get().frame) game::get().frame(*this, m_options);   // (ports.m2: los Extras del juego)
 	if (m_ram_free_play && game::get().settings == game::arcade_settings::ram_coin) write_byte(game::get().coin_ram, u8(coin_free_play()));
 	while (m_frame_number == f) timeslice();
+	if (game::get().frame_after) game::get().frame_after(*this, m_options);   // (ports.m2: los Extras del juego)
 	m_in1 = in_were[0]; m_in2 = in_were[1]; m_sw = sw_was;
 	take_audio();
 	m_scroll_hist[f % SCROLL_HIST] = { int64_t(f), m_tiles.tile_r(0x5002), m_tiles.tile_r(0x5006) };   // (smooth motion's backdrop)

@@ -35,9 +35,12 @@ printf '#!/bin/sh\n# Lanzador (para Steam y el menú): arranca el juego desde su
 cp "$M2/tools/release/install.sh" "$M2/tools/release/steam-art.py" $D/LICENSES.txt dist/game.conf "$P/"
 [ -f dist/art.conf ] && cp dist/art.conf "$P/"
 cp dist/README.txt "$P/README.txt"
+# lo que el juego añade al paquete tal cual (Last Bronx: convert-intro.sh, assets/video/README.txt)
+[ -d dist/extra ] && cp -R dist/extra/. "$P/"
 printf 'Put your %s (the MAME set of %s) here.\n' "$ZIP" "$NAME" > "$P/roms/README.txt"
 echo "$VF2_VERSION" > "$P/VERSION"
 chmod +x "$P/$EXE" "$P/$DIR.sh" "$P/install.sh"
+[ -f "$P/convert-intro.sh" ] && chmod +x "$P/convert-intro.sh"
 OUT=$D/$DIR-$VF2_VERSION-$NAME_SUFFIX.tar.gz
 tar czf "$OUT" -C $B "$DIR"
 ls -la "$OUT"

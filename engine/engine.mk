@@ -1,6 +1,7 @@
 # ports.m2: el motor Model 2 (i960 recompilado, SHARC, geometrizador, render, sonido, host SDL3).
 # Lo incluye el Makefile de cada juego, que antes define:
-#   M2        dónde está ports.m2 (el submódulo: m2; en desarrollo, ../ports.m2)
+#   M2        dónde está el motor (games/<juego>: ../../engine)
+#   GAME_TAG  el prefijo de los tags de sus versiones (sonicfighters: sonicfighters-v0.3.0)
 #   GAME_EXE  el nombre del binario (sonicfighters)
 #   GAME_DATA_SRC  los .cpp de datos del juego: su game::get() y su mapa (i960rec::map_text)
 #   GAME_SRC       el resto: sus ganchos en la máquina y en el menú (game_hooks.h)
@@ -27,7 +28,12 @@ gameo = $(addprefix $(OBJ)/game/,$(patsubst %.cpp,%.o,$(1)))
 all: $(BIN)/$(GAME_EXE) $(BIN)/m2run m2tools
 
 # la versión, la fecha y el commit del menú (de git; las builds sin git los reciben en el entorno)
+# (monorepo: los tags de cada juego llevan su prefijo, GAME_TAG-v0.3.0; la versión, sin él)
+ifneq ($(GAME_TAG),)
+VF2_VERSION ?= $(shell git describe --tags --always --match '$(GAME_TAG)-v*' 2>/dev/null | sed 's/^$(GAME_TAG)-//' || echo dev)
+else
 VF2_VERSION ?= $(shell git describe --tags --always 2>/dev/null || echo dev)
+endif
 VF2_DATE ?= $(shell git log -1 --format=%cd --date=format:'%b %-d %Y' 2>/dev/null)
 VF2_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null)
 VF_LOBBY_URL :=

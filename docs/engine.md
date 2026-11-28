@@ -1,20 +1,21 @@
 # How a game sits on the engine
 
-A game repository looks like this:
+A game is a folder `games/<game>/`:
 
 ```
-Makefile          M2 ?= m2; GAME_EXE; GAME_DATA_SRC; GAME_SRC; include $(M2)/engine.mk
-m2/               this repository (git submodule)
-src/game.cpp      game::get(): the ROM set and what the engine needs to know (src/game/game.h)
+Makefile          M2 ?= ../../engine; GAME_TAG; GAME_EXE; GAME_DATA_SRC; GAME_SRC; include $(M2)/engine.mk
+src/game.cpp      game::get(): the ROM set and what the engine needs to know (engine/src/game/game.h)
 src/map.cpp       i960rec::map_text: the recompiler's address map (addresses only)
-src/extras.cpp    the Extras options and their frame() hook (secrets), if any
+src/extras.cpp    the Extras options and their frame()/frame_after() hooks (secrets), if any
 assets/icon/icon.png
-dist/game.conf    NAME, DIR, EXE, ZIP, ZIP_MATCH, COMMENT, SGDB (read by the package's scripts)
-dist/art.conf     SteamGridDB CDN URLs (tools/art/sgdb-urls.sh <id> > dist/art.conf)
+dist/game.conf    NAME, DIR, EXE, ZIP, ZIP_MATCH, COMMENT, SGDB, TAG (read by the package's scripts)
+dist/art.conf     SteamGridDB CDN URLs (engine/tools/art/sgdb-urls.sh <id> > dist/art.conf)
 dist/README.txt   the package's README
+dist/extra/       copied into the package as it is (Last Bronx: convert-intro.sh)
+docs/worklog.md   the game's own log
 ```
 
-While developing, build against a checkout next to it: `make M2=../ports.m2`.
+Its versions are tags `<GAME_TAG>-vX.Y.Z`; the builds take the latest one (without the prefix).
 
 ## game::info (src/game/game.h)
 
@@ -23,11 +24,18 @@ While developing, build against a checkout next to it: `make M2=../ports.m2`.
   ROMs, `ROM_COPY`s, as in MAME's `ROM_START`.
 - Board: `geo_mesh` (Last Bronx), `prot_0229` (Dead or Alive).
 - Arcade settings: `backup_vf2` (AM2's block at 0x3300 of backup RAM with CRC-16: VF2, Sonic the
-  Fighters) or `eeprom_s32` (the 93C46 "S32Ai!" block: Last Bronx), `free_play_coin` (the coin
+  Fighters, Fighting Vipers), `eeprom_s32` (the 93C46 "S32Ai!" block: Last Bronx) or `ram_coin` (a byte
+  of the game's RAM copy, written every frame: Dead or Alive), `free_play_coin` (the coin
   setting that is FREE PLAY) and `assign_end`. The engine uses them for Free play (the PC way of
   playing); everything else is in the game's own test mode (Menu > Arcade > Service menu).
-- Extras: `options` (saved in settings.ini by key) and `frame(model2a&, values)`, called at the
-  start of every board frame to poke RAM (`model2a::poke32/poke8/peek32`).
+- Extras: `options` (saved in settings.ini by key), `frame(model2a&, values)` at the start of every
+  board frame and `frame_after` at its end, to poke RAM (`model2a::poke32/poke8/peek32`,
+  `player_input`) or the ROM in memory (`rom32/set_rom32/set_data8`, then `rom_code_changed` so the
+  recompiler redoes what changed). `engine/src/game/portrait.h` draws a portrait of our own (the "?")
+  in a char block the game leaves free.
+- `wide_2d` (when the tile layers carry on to the sides of a wide frame), `guard_name` (the guard
+  button's name on the controls page), `fix_backup` (repairs a saved backup), `has_intro` /
+  `intro_caption` (a player's intro video, Last Bronx).
 
 ## The recompiler's map
 
@@ -36,7 +44,7 @@ slower. To make one:
 
 ```sh
 build/bin/m2romset roms/<set>.zip build/rom                       # build/rom/maincpu.bin
-python3 m2/tools/m2_script.py 1p 1 30000 > build/cov/s_1p_1.txt   # random games
+python3 ../../engine/tools/m2_script.py 1p 1 30000 > build/cov/s_1p_1.txt   # random games
 build/bin/m2run roms/<set>.zip 30000 --interp --sound --script build/cov/s_1p_1.txt --cov build/cov/c_1p_1.txt
 build/bin/m2dis build/rom/maincpu.bin analiza -p -b -s <code start> -c <code end> -m src/map.cpp build/cov/c_*.txt
 ```

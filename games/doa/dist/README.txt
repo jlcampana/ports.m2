@@ -2,8 +2,8 @@ DEAD OR ALIVE RECOMP for Linux / Steam Deck
 ==========================================
 
 An unofficial fan project: not made, approved or supported by Tecmo or SEGA. Use it at your own risk.
-Source: https://github.com/jlcampana/ports.doa (MIT), on the Model 2 engine
-https://github.com/jlcampana/ports.m2 (from vf2-recomp and MAME).
+Source: https://github.com/jlcampana/ports.m2 (games/doa, MIT), on its Model 2 engine (from
+vf2-recomp and MAME).
 
 Dead or Alive (Tecmo, 1996, SEGA Model 2B CRX) as a native Linux game: the arcade's program is
 recompiled to native code from your ROM as it starts, and the rest of the board (SHARC, 3D, tiles,

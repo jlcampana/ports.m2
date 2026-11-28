@@ -90,7 +90,10 @@ struct info
 	const option *options = nullptr; int n_options = 0;
 	const char *extras_help = nullptr;   // la ayuda de Extras en el menú principal (en inglés; nullptr: la genérica)
 	bool has_intro = false;              // un vídeo de introducción del jugador (assets/video/intro.mpg)
+	bool intro_caption = false;          // su "START TO SKIP" con la letra del HUD del juego (intro::game_text: Last Bronx)
 	void (*frame)(model2a &m, const int *values) = nullptr;
+	// lo mismo al acabar el frame (lo que tiene que ir después de que el juego lea las entradas)
+	void (*frame_after)(model2a &m, const int *values) = nullptr;
 	// Pantalla ancha: si las capas de tiles del fondo siguen a los lados en este frame (repitiendo su mapa, bien
 	// para el panorama de un combate, mal para una pantalla fija como la selección). nullptr: siempre que el frame
 	// sea ancho.

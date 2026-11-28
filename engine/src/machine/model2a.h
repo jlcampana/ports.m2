@@ -266,6 +266,8 @@ public:
 	void poke32(u32 a, u32 v) { write_dword(a, v); }
 	void poke8(u32 a, u8 v) { write_byte(a, v); }
 	u8 peek8(u32 a) { return read_byte(a); }
+	// las entradas del jugador (0 o 1) en este frame: IN1 / IN2, activas a 0 (los ganchos de los juegos)
+	u8 player_input(int p) const { return p ? m_in2 : m_in1; }
 	// (la ROM del programa en memoria: los juegos cambian datos suyos, p. ej. la tabla de la selección; nunca código)
 	u8 rom8(u32 a) const { return a < m_roms.regions[romset::MAINCPU].size() ? m_roms.regions[romset::MAINCPU][a] : 0; }
 	void set_rom8(u32 a, u8 v) { if (a < m_roms.regions[romset::MAINCPU].size()) m_roms.regions[romset::MAINCPU][a] = v; }

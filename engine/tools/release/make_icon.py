@@ -4,8 +4,8 @@ Bold Italic, OFL) with a bevelled edge, on a faceted rounded tile. Drawn from sc
 the game. Writes a 1024x1024 PNG (the window's icon and the package's icon.png; Steam shows the
 SteamGridDB one instead).
 
-    m2/tools/release/make_icon.py <letters> <palette> <out.png>
-    m2/tools/release/make_icon.py --sheet <letters> <out.png>     every palette side by side
+    ../../engine/tools/release/make_icon.py <letters> <palette> <out.png>
+    ../../engine/tools/release/make_icon.py --sheet <letters> <out.png>     every palette side by side
 
 Palettes: see PALETTES (tile's two corners, letters' face, letters' edge).
 """

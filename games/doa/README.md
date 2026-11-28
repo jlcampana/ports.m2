@@ -3,7 +3,7 @@
 **Dead or Alive** (Tecmo, 1996, on SEGA's Model 2B CRX) as a native game for Linux and the Steam
 Deck. The arcade's i960 program is recompiled to native code from your ROM when the game starts; the
 rest of the board (SHARC, 3D, tiles, sound, the 317-0229 protection) runs on the shared Model 2
-engine, [ports.m2](https://github.com/jlcampana/ports.m2) (code from MAME and
+engine, [ports.m2](https://github.com/jlcampana/ports.m2) (this game lives in its `games/doa/`) (code from MAME and
 [vf2-recomp](https://github.com/mr-finster/vf2-recomp)).
 
 > An unofficial fan project: not made, approved or supported by Tecmo / Koei Tecmo or SEGA.
@@ -18,7 +18,7 @@ there, it lets you pick it with a file picker.
 
 ## Playing (releases)
 
-[Releases](https://github.com/jlcampana/ports.doa/releases) has two packages:
+[Releases](https://github.com/jlcampana/ports.m2/releases) (tags `doa-v*`) has two packages:
 `DeadOrAlive-<version>-steamdeck.tar.gz` (tuned for the Deck's CPU) and
 `DeadOrAlive-<version>-linux-x86_64.tar.gz` (any x86-64 Linux with Vulkan).
 
@@ -37,15 +37,15 @@ native or Flatpak; close Steam first on a PC).
 ## Building
 
 ```sh
-git clone --recursive https://github.com/jlcampana/ports.doa.git
-cd ports.doa
-m2/tools/linux/deps.sh              # dependencies (Fedora, Debian/Ubuntu, Arch, openSUSE)
-m2/tools/linux/build.sh             # build/bin/deadoralive
+git clone https://github.com/jlcampana/ports.m2.git
+cd ports.m2/games/doa
+../../engine/tools/linux/deps.sh              # dependencies (Fedora, Debian/Ubuntu, Arch, openSUSE)
+../../engine/tools/linux/build.sh             # build/bin/deadoralive
 build/bin/deadoralive /path/to/doa.zip
 
-m2/tools/deck/deps.sh               # podman/docker + the Steam Runtime build image
-m2/tools/deck/build.sh              # build/release/DeadOrAlive-<v>-steamdeck.tar.gz
-m2/tools/linux/build.sh --release   # build/release/DeadOrAlive-<v>-linux-x86_64.tar.gz
+../../engine/tools/deck/deps.sh               # podman/docker + the Steam Runtime build image
+../../engine/tools/deck/build.sh              # build/release/DeadOrAlive-<v>-steamdeck.tar.gz
+../../engine/tools/linux/build.sh --release   # build/release/DeadOrAlive-<v>-linux-x86_64.tar.gz
 ```
 
 ## Features
@@ -58,5 +58,5 @@ m2/tools/linux/build.sh --release   # build/release/DeadOrAlive-<v>-linux-x86_64
 
 ## License
 
-MIT (`LICENSE`). The engine's third-party code is listed in `m2/third_party/README.md`.
+MIT (`../../LICENSE`). The engine's third-party code is listed in `../../engine/third_party/README.md`.
 Dead or Alive is © Koei Tecmo.

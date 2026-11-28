@@ -5140,7 +5140,9 @@ int main(int argc, char **argv)
 		if (f.empty()) return;
 		finish_async(false);
 		if (audio) SDL_ClearAudioStream(audio);
-		intro::play(win, ren, f, cfg.volume / 100.0f, intro::caption{});
+		// (Last Bronx: START TO SKIP con la letra del HUD del juego, de la ROM: intro::game_text)
+		static const intro::caption skip = G.intro_caption ? intro::game_text("START TO SKIP", [&](u32 a) { return m.peek32(a); }) : intro::caption{};
+		intro::play(win, ren, f, cfg.volume / 100.0f, skip);
 	};
 	if (G.has_intro && cfg.saturn_intro && !hidden) play_intro();
 	for (int i = 0; i < G.n_options && i < game::MAX_OPTIONS; i++) m.set_option(i, cfg.options[i]);

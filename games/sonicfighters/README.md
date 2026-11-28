@@ -3,7 +3,7 @@
 **Sonic the Fighters** (SEGA AM2, 1996, Model 2B CRX) as a native game for Linux and the Steam
 Deck. The arcade's i960 program is recompiled to native code from your ROM when the game starts;
 the rest of the board (SHARC, 3D, tiles, sound) runs on the shared Model 2 engine,
-[ports.m2](https://github.com/jlcampana/ports.m2) (code from MAME and
+[ports.m2](https://github.com/jlcampana/ports.m2) (this game lives in its `games/sonicfighters/`) (code from MAME and
 [vf2-recomp](https://github.com/mr-finster/vf2-recomp)).
 
 > An unofficial fan project: not made, approved or supported by SEGA.
@@ -17,7 +17,7 @@ CRC, not their names; the billboard ROM (`epr-18022.ic2`) isn't needed. The game
 
 ## Playing (releases)
 
-[Releases](https://github.com/jlcampana/ports.sonicfighters/releases) has two packages:
+[Releases](https://github.com/jlcampana/ports.m2/releases) (tags `sonicfighters-v*`) has two packages:
 `SonicTheFighters-<version>-steamdeck.tar.gz` (tuned for the Deck's CPU) and
 `SonicTheFighters-<version>-linux-x86_64.tar.gz` (any x86-64 Linux with Vulkan).
 
@@ -36,15 +36,15 @@ a PC, to the applications menu. It works on the Steam Deck and on desktop Linux 
 ## Building
 
 ```sh
-git clone --recursive https://github.com/jlcampana/ports.sonicfighters.git
-cd ports.sonicfighters
-m2/tools/linux/deps.sh              # dependencies (Fedora, Debian/Ubuntu, Arch, openSUSE)
-m2/tools/linux/build.sh             # build/bin/sonicfighters
+git clone https://github.com/jlcampana/ports.m2.git
+cd ports.m2/games/sonicfighters
+../../engine/tools/linux/deps.sh              # dependencies (Fedora, Debian/Ubuntu, Arch, openSUSE)
+../../engine/tools/linux/build.sh             # build/bin/sonicfighters
 build/bin/sonicfighters /path/to/sfight.zip
 
-m2/tools/deck/deps.sh               # podman/docker + the Steam Runtime build image
-m2/tools/deck/build.sh              # build/release/SonicTheFighters-<v>-steamdeck.tar.gz
-m2/tools/linux/build.sh --release   # build/release/SonicTheFighters-<v>-linux-x86_64.tar.gz
+../../engine/tools/deck/deps.sh               # podman/docker + the Steam Runtime build image
+../../engine/tools/deck/build.sh              # build/release/SonicTheFighters-<v>-steamdeck.tar.gz
+../../engine/tools/linux/build.sh --release   # build/release/SonicTheFighters-<v>-linux-x86_64.tar.gz
 ```
 
 ## Features
@@ -57,5 +57,5 @@ m2/tools/linux/build.sh --release   # build/release/SonicTheFighters-<v>-linux-x
 
 ## License
 
-MIT (`LICENSE`). The engine's third-party code is listed in `m2/third_party/README.md`.
+MIT (`../../LICENSE`). The engine's third-party code is listed in `../../engine/third_party/README.md`.
 Sonic the Fighters is © SEGA.

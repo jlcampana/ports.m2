@@ -73,6 +73,23 @@
   (/run/media/pandi/tmp/<id>) for «Ports por red» or «Instalar <Juego>.desktop»; `--install` installs
   it on this PC with steamdeck.ports' instalar.sh. Own use only: it carries the ROM.
 
+- **Monorepo** (the user's decision): `engine/` (src, third_party, assets, tools, engine.mk) and
+  `games/<game>/`; the games' repositories brought in with their history (a subtree merge:
+  `git fetch`, `merge -s ours`, `read-tree --prefix`; `git subtree` isn't installed), their `m2`
+  submodules removed (`M2 = ../../engine`). Versions from per-game tags (`GAME_TAG` in the Makefile,
+  `TAG` in dist/game.conf: `sonicfighters-v0.3.0` → v0.3.0). Sonic, FV and DOA give the same 12,006
+  frames as before the move.
+- **Last Bronx on the common engine** (`games/lastbronx`): its own copy of the engine dropped; its
+  Extras ported to `src/extras.cpp` (Red Eye's six modes with his own place by default, the joke
+  weapons) with two new hooks, `frame_after` (the cursor moved after the game reads the inputs) and
+  `model2a::player_input`; the Saturn intro with its START TO SKIP in the game's letters
+  (`intro_caption`); `wide_2d` as VF2's (the backdrop's scroll at tile word 0x5006). The select's "?"
+  is drawn only for active players (+0 = 1) and only when char block 0x7f is ours
+  (`m2portrait::draw` now says so): during a fight the CPU's block can stay in state 4 and the game
+  uses that block. Its Extras' texts are English only now (they had 13 languages).
+- Packages: `dist/extra/` is copied into the package as it is; `install.sh --intro` for games with
+  `INTRO=1` in game.conf.
+
 ### Next
 
 1. Sonic: the drift against MAME; the controls page says Guard for Barrier.

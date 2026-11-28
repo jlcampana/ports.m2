@@ -23,4 +23,4 @@ M2=$(cd "$(dirname "$0")/../.." && pwd)
 E=$(command -v podman || command -v docker)
 SUM=$(sha256sum "$M2/tools/docker/Dockerfile" | cut -c1-16)
 "$E" build --label m2.dockerfile="$SUM" -t localhost/m2-build:sniper "$M2/tools/docker"
-echo "Done: m2/tools/deck/build.sh"
+echo "Done: ../../engine/tools/deck/build.sh"

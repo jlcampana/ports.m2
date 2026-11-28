@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Compila el juego para este Linux, con las bibliotecas del sistema (tools/linux/deps.sh). Desde el
 # repo del juego:
-#   m2/tools/linux/build.sh            build/bin/<juego> y las herramientas (m2run, m2dis...)
-#   m2/tools/linux/build.sh --release  el paquete para cualquier Linux x86-64, compilado en la imagen
+#   ../../engine/tools/linux/build.sh            build/bin/<juego> y las herramientas (m2run, m2dis...)
+#   ../../engine/tools/linux/build.sh --release  el paquete para cualquier Linux x86-64, compilado en la imagen
 #                                      del Steam Runtime (como el de la Deck; podman o docker:
-#                                      m2/tools/deck/deps.sh): build/release/<Juego>-<v>-linux-x86_64.tar.gz
+#                                      ../../engine/tools/deck/deps.sh): build/release/<Juego>-<v>-linux-x86_64.tar.gz
 set -euo pipefail
 M2=$(cd "$(dirname "$0")/../.." && pwd)
 if [[ "${1:-}" == --release ]]; then exec "$M2/tools/release/container.sh" linux; fi

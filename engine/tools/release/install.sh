@@ -5,6 +5,7 @@
 #
 #   ./install.sh [options]
 #     --rom <set.zip>         copy your MAME set to roms/
+#     --intro <video or url>  (games with an intro video, Last Bronx) convert it with convert-intro.sh (ffmpeg)
 #     --dest <folder>         where to install (default ~/Games/<Game>; on the Deck it asks if
 #                             there's an SD card)
 #     --no-steam              don't add it to Steam
@@ -37,10 +38,11 @@ warn() { printf '\e[1;33m[warning]\e[0m %s\n' "$*"; }
 pause() { [[ -t 0 && "${INSTALL_NO_PAUSE:-0}" != 1 ]] && read -rp "Press Enter to close…" _ || true; }
 fail() { printf '\e[1;31m[error]\e[0m %s\n' "$*" >&2; pause; exit 1; }
 
-ROM="" DEST="" STEAM=1 GET_ART=1
+ROM="" INTRO_SRC="" DEST="" STEAM=1 GET_ART=1
 while (($#)); do
 	case "$1" in
 	--rom) ROM="${2:?--rom <$ZIP>}"; shift 2 ;;
+	--intro) INTRO_SRC="${2:?--intro <video or url>}"; shift 2 ;;
 	--dest) DEST="${2:?--dest <folder>}"; shift 2 ;;
 	--no-steam) STEAM=0; shift ;;
 	--no-art) GET_ART=0; shift ;;
@@ -49,6 +51,7 @@ while (($#)); do
 	esac
 done
 [[ -z "$ROM" ]] || { [[ -f "$ROM" ]] || fail "Can't find $ROM"; ROM="$(realpath "$ROM")"; }
+[[ -z "$INTRO_SRC" || "$INTRO_SRC" == http* ]] || { [[ -f "$INTRO_SRC" ]] || fail "Can't find $INTRO_SRC"; INTRO_SRC="$(realpath "$INTRO_SRC")"; }
 
 ON_DECK=0
 if grep -qi '^ID=steamos' /etc/os-release 2>/dev/null || command -v steamos-add-to-steam >/dev/null; then ON_DECK=1; fi
@@ -79,9 +82,10 @@ if [[ "$DEST" != "$HERE" ]]; then
 	[[ -f "$DEST/$EXE" ]] && say "Updating the installation in $DEST (your settings and ROM are kept)" \
 		|| say "Installing to $DEST"
 	# el paquete por encima: lo del jugador (settings.ini, roms/<zip>…) no está en él
-	(cd "$HERE" && tar cf - --exclude="./roms/$ZIP" .) | (cd "$DEST" && tar xf -)
-	# sin la ROM en destino, la del paquete si se puso ahí
+	(cd "$HERE" && tar cf - --exclude="./roms/$ZIP" --exclude=./assets/video/intro.mpg .) | (cd "$DEST" && tar xf -)
+	# sin la ROM (o la intro) en destino, la del paquete si se puso ahí
 	if [[ -f "$HERE/roms/$ZIP" && ! -f "$DEST/roms/$ZIP" ]]; then cp "$HERE/roms/$ZIP" "$DEST/roms/"; fi
+	if [[ -f "$HERE/assets/video/intro.mpg" && ! -f "$DEST/assets/video/intro.mpg" ]]; then mkdir -p "$DEST/assets/video"; cp "$HERE/assets/video/intro.mpg" "$DEST/assets/video/"; fi
 else
 	say "Staying in $DEST"
 fi
@@ -95,6 +99,11 @@ if [[ -n "$ROM" ]]; then
 	cp "$ROM" "$DEST/roms/$ZIP" && say "ROM copied to $DEST/roms/$ZIP"
 fi
 [[ -f "$DEST/roms/$ZIP" ]] || warn "No ROM yet: put your $ZIP (MAME set) in $DEST/roms/ (or pick it when the game starts)"
+if [[ "${INTRO:-0}" == 1 ]]; then
+	mkdir -p "$DEST/assets/video"
+	if [[ -n "$INTRO_SRC" ]]; then "$DEST/convert-intro.sh" "$INTRO_SRC" "$DEST/assets/video/intro.mpg" || warn "Couldn't convert the intro"; fi
+	[[ -f "$DEST/assets/video/intro.mpg" ]] || echo "    (Optional) the intro video: ./install.sh --intro <video.mp4 or url>; see README.txt"
+fi
 
 # --- 2. Steam y menú ---------------------------------------------------------
 quote() {   # para Exec= de un .desktop

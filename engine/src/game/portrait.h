@@ -11,8 +11,9 @@
 
 namespace m2portrait {
 
-// pixel(x, y): la pluma (0 transparente .. 15) del retrato de w x h tiles en ese punto
-inline void draw(model2a &m, uint32_t tile0, int w, int h, const std::function<uint8_t(int, int)> &pixel,
+// pixel(x, y): la pluma (0 transparente .. 15) del retrato de w x h tiles en ese punto. true si los tiles son
+// nuestros (escritos o ya estaban); false si el juego usa el bloque (no se escribe nada)
+inline bool draw(model2a &m, uint32_t tile0, int w, int h, const std::function<uint8_t(int, int)> &pixel,
 				 const uint16_t *colours, int n_colours)
 {
 	const int n = w * h;
@@ -25,7 +26,7 @@ inline void draw(model2a &m, uint32_t tile0, int w, int h, const std::function<u
 	for (int t = 0; t < n; t++)
 		for (int r = 0; r < 8; r++) {
 			const uint32_t now = m.peek32(addr(t, r));
-			if (now && now != row_word(t, r)) return;   // (el juego usa el bloque: no es nuestro)
+			if (now && now != row_word(t, r)) return false;   // (el juego usa el bloque: no es nuestro)
 		}
 	for (int t = 0; t < n; t++)
 		for (int r = 0; r < 8; r++)
@@ -35,6 +36,7 @@ inline void draw(model2a &m, uint32_t tile0, int w, int h, const std::function<u
 		const uint32_t a = 0x01800000 + (pal * 16 + uint32_t(i)) * 2, sh = (a & 2) * 8, wd = m.peek32(a & ~3u);
 		if ((wd >> sh & 0xffff) != colours[i]) m.poke32(a & ~3u, (wd & ~(0xffffu << sh)) | uint32_t(colours[i]) << sh);
 	}
+	return true;
 }
 
 // Una "?" (12 x 12 puntos de 4 píxeles) con borde y sombra en un retrato de w x h tiles: plumas 1 fondo,
