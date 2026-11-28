@@ -1,0 +1,91 @@
+// Lo que cada juego aporta al motor (ports.m2): su set de ROMs, sus nombres y sus particularidades
+// de la placa. Cada repo de juego define game::get() (y el mapa del recompilador, i960rec::map_text)
+// en sus propios .cpp; el motor no sabe de ningún juego en concreto.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+namespace romset { struct result; }
+class model2a;
+
+namespace game {
+
+// Las regiones de ROM, como las monta el driver model2 de MAME
+enum region_id {
+	MAINCPU,        // i960 program, 0x200000
+	MAIN_DATA,      // i960 data ROMs, 0x2000000 (0x02000000 and 0x06000000 in the memory map)
+	COPRO_DATA,     // datos del coprocesador (colisiones...): el SHARC los lee en 0x1c00000
+	POLYGONS,       // model data for the geometrizer
+	TEXTURES,       // unused bytes 0xff
+	AUDIOCPU,       // 68000 sound program, 0x80000
+	SAMPLES,        // SCSP samples, 0x800000
+	COPRO_TABLES,   // (Model 2A: tablas del TGP; en 2B no hay, queda a cero)
+	OTHER_DATA,     // (ídem)
+	VIDEO_UNK,      // (ídem: tablas de la placa de vídeo de 2A)
+	N_REGIONS
+};
+
+// ROM_LOAD32_WORD (16-bit halves of 32-bit words), ROM_LOAD16_WORD_SWAP, ROM_LOAD32_BYTE
+enum load_kind { WORD32, WORDSWAP, BYTE32 };
+struct rom { const char *name; uint32_t crc; region_id region; uint32_t offset; load_kind kind; };
+// ROM_COPY(region, from, to, size), aplicado después de cargar
+struct rom_copy { region_id region; uint32_t from, to, size; };
+// Una versión del programa del i960 (las ROMs que cambian entre versiones; el resto es común)
+struct program { const char *label; const rom *roms; int n_roms; };
+
+// Una opción de Extras (secretos, trucos): se guarda en settings.ini como `key = n` y el menú la
+// recorre por sus valores. El juego la aplica en su frame() (frame_options).
+constexpr int MAX_OPTIONS = 16;
+struct option
+{
+	const char *key;            // en settings.ini
+	const char *label, *help;   // en el menú (en inglés)
+	const char *values[8];      // los nombres de cada valor (0..n-1), hasta un nullptr
+	int def = 0;
+	int count() const { int n = 0; while (n < 8 && values[n]) n++; return n; }
+};
+
+// Cómo guarda el juego los ajustes de su modo test (para Partida gratis y la página del arcade)
+enum class arcade_settings {
+	none,
+	backup_vf2,   // RAM con batería, bloque en 0x3300 con CRC-16 (Virtua Fighter 2, Sonic the Fighters)
+	eeprom_s32,   // EEPROM 93C46, bloque "S32Ai!" con su suma (Last Bronx)
+};
+
+struct info
+{
+	// nombres
+	const char *id;           // el set de MAME: "sfight"
+	const char *title;        // "Sonic the Fighters"
+	const char *exe;          // el binario y prefijo de archivos: "sonicfighters"
+	const char *zip;          // el zip que se busca en roms/: "sfight.zip"
+	const char *pref_name;    // la carpeta de datos del jugador (SDL_GetPrefPath): "Sonic the Fighters Recomp"
+
+	// las ROMs
+	uint32_t region_size[N_REGIONS];
+	const program *programs; int n_programs;   // la primera completa en el zip; si ninguna, la 0
+	const rom *roms; int n_roms;               // las comunes a todas las versiones
+	const rom_copy *copies; int n_copies;
+
+	// la placa
+	bool geo_mesh = false;    // MAME m_geo_mesh (Last Bronx)
+	bool prot_0229 = false;   // protección 317-0229 (Dead or Alive)
+	// botones del juego (Punch, Kick, Guard...), los bits 0x01, 0x02, 0x04 de IN1/IN2
+	const char *buttons[3];
+	// pantalla ancha: un viewport de al menos este ancho (de 496) se ensancha (Hor+)
+	int wide_min_width = 490;
+	arcade_settings settings = arcade_settings::none;
+	int free_play_coin = 26;          // el ajuste de monedas (desde 0) que es FREE PLAY (VF2: 25; Last Bronx: 26, #27)
+	uint8_t assign_end = 0x5d;        // backup_vf2: el bloque GAME ASSIGNMENT va de 0x3340 a 0x3300 + esto (VF2 0x5d)
+
+	// Extras: sus opciones y lo que hacen. frame() se llama al empezar cada frame de la placa (antes
+	// de que corra el i960), con el valor de cada opción; escribe en la RAM con model2a::poke*.
+	const option *options = nullptr; int n_options = 0;
+	const char *extras_help = nullptr;   // la ayuda de Extras en el menú principal (en inglés; nullptr: la genérica)
+	bool has_intro = false;              // un vídeo de introducción del jugador (assets/video/intro.mpg)
+	void (*frame)(model2a &m, const int *values) = nullptr;
+};
+
+const info &get();
+
+} // namespace game
