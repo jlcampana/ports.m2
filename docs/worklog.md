@@ -47,6 +47,14 @@
   well); Fighting Vipers v0.1.0 (same day: boots first time; settings as VF2's, even its name; map
   1778 functions; Extras: Mahler, B.M. and a hidden Sonic model). Both pre-releases.
 
+- The user asked for the secret characters as places of their own after the last fighter (one each,
+  overlapping the row if needed) with a "?" portrait of ours, in the three games before DOA. Done:
+  Sonic (Metal Sonic, Dr. Eggman, his robot after Knuckles), FV (Mahler, B.M., the hidden Sonic after
+  Picky), Last Bronx in its own repo (Red Eye right of the last place). The engine got the means:
+  `model2a::rom32/set_rom32/set_data8/rom_code_changed` (a game's tables moved and the code that reads
+  them pointed there, the recompiler redoing what changed) and `src/game/portrait.h` (tiles and palette
+  of our own in a char block the select leaves free, only while it's free or ours).
+
 ### Next
 
 1. Dead or Alive (`doa`, Model 2B + 317-0229 protection: port MAME's 315-5838 compressor).
