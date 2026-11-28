@@ -43,12 +43,15 @@
   the Steam Runtime build on Fedora (Vulkan, 57.4 fps). Not yet tried: adding to the Flatpak Steam
   (Steam must be closed) and a real Steam Deck.
 
+- Releases: Sonic the Fighters v0.1.0, v0.1.1 (the round clock fix; the user confirmed it plays
+  well); Fighting Vipers v0.1.0 (same day: boots first time; settings as VF2's, even its name; map
+  1778 functions; Extras: Mahler, B.M. and a hidden Sonic model). Both pre-releases.
+
 ### Next
 
-1. Sonic: publish v0.1.0 (packages in `ports.sonicfighters/build/release/`); look into the drift
-   against MAME; the controls page still says Guard for Barrier.
-2. Fighting Vipers (`fvipers`, Model 2B, settings probably as VF2/Sonic: AM2).
-3. Dead or Alive (`doa`, Model 2B + 317-0229 protection: port MAME's 315-5838 compressor).
+1. Dead or Alive (`doa`, Model 2B + 317-0229 protection: port MAME's 315-5838 compressor).
+2. Sonic: the drift against MAME; the controls page says Guard for Barrier.
+3. FV: the select's widescreen sides repeat bits of the grid.
 - **Bug (Sonic v0.1.0, reported by the user): no round time, rounds over at once.** `settings_from`
   no longer checks VF2's name, so Sonic's settings block passed as VF2's and the host's first-boot
   defaults (`set_assignment`: version 2.1, 3 rounds in versus) wrote VF2's places: bit 6 of 0x3351 is
