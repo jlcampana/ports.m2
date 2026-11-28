@@ -3111,6 +3111,9 @@ void model2a::freecam_sky_move()
 
 bool model2a::wide_frame() const
 {
+	// (VF2: el fondo del escenario en la capa 2, su scroll en 0x5006; los demás juegos: el frame es ancho si su
+	// ventana 3D se ensanchó, model2_video::window_widened)
+	if (!VF2_FEATURES) return m_ext && m_video->window_widened();
 	const u16 bd = m_tiles.tile_r(0x5006);
 	return m_ext && bd != 0 && !(bd & 0x8000);
 }

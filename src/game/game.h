@@ -40,9 +40,9 @@ struct option
 {
 	const char *key;            // en settings.ini
 	const char *label, *help;   // en el menú (en inglés)
-	const char *values[8];      // los nombres de cada valor (0..n-1), hasta un nullptr
+	const char *values[12];     // los nombres de cada valor (0..n-1), hasta un nullptr
 	int def = 0;
-	int count() const { int n = 0; while (n < 8 && values[n]) n++; return n; }
+	int count() const { int n = 0; while (n < 12 && values[n]) n++; return n; }
 };
 
 // Cómo guarda el juego los ajustes de su modo test (para Partida gratis y la página del arcade)

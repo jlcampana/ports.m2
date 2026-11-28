@@ -105,6 +105,8 @@ public:
 	// at most, a pixel to spare each way: the rest is clear
 	void drawn_rows(const bitmap_rgb32 *map, int &y0, int &y1) const;
 	bool shows_framebuffer() const { return m_render_test_mode; }
+	// (ports.m2) si la última ventana 3D que pidió el juego se ensanchó (pantalla ancha: el frame es ancho)
+	bool window_widened() const;
 	// The polygons in the 3D layer() shows (0: none), and in the one drawn `ago` frames before the
 	// newest (0-2: with a delay, the 3D still to be shown)
 	int polygons_shown() const;

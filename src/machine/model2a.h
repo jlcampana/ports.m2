@@ -265,6 +265,9 @@ public:
 	void poke32(u32 a, u32 v) { write_dword(a, v); }
 	void poke8(u32 a, u8 v) { write_byte(a, v); }
 	u8 peek8(u32 a) { return read_byte(a); }
+	// (la ROM del programa en memoria: los juegos cambian datos suyos, p. ej. la tabla de la selección; nunca código)
+	u8 rom8(u32 a) const { return a < m_roms.regions[romset::MAINCPU].size() ? m_roms.regions[romset::MAINCPU][a] : 0; }
+	void set_rom8(u32 a, u8 v) { if (a < m_roms.regions[romset::MAINCPU].size()) m_roms.regions[romset::MAINCPU][a] = v; }
 	const std::vector<u8> &workram() const { return m_workram; }
 	const segas24_tile &tiles() const { return m_tiles; }
 	// Online play's names under the energy bars (hud_names.h), in the 2D picture only, and their flags: "" none

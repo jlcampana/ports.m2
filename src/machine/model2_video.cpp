@@ -586,6 +586,8 @@ void model2_video::set_scale(int scale)
 		}
 }
 
+bool model2_video::window_widened() const { return m_ext && m_raster && m_raster->widened; }
+
 void model2_video::set_ext(int ext)
 {
 	ext = std::clamp(ext, 0, 1408);   // (80:9: 1,405)
@@ -1513,9 +1515,9 @@ void model2_video::model2_3d_push(raster_state *raster, u32 input)
 				if (raster->viewport[3] & 0x800)
 					raster->viewport[3] = -(0x800 - (raster->viewport[3] & 0x7ff));
 
-				if (getenv("LB_VP_LOG")) {   // (pruebas: los viewports distintos que pide el juego)
+				if (const char *vl = getenv("LB_VP_LOG")) {   // (pruebas: los viewports distintos que pide el juego; 2: todos)
 					static std::set<std::array<int16_t, 4>> seen;
-					if (seen.insert({ raster->viewport[0], raster->viewport[1], raster->viewport[2], raster->viewport[3] }).second)
+					if (seen.insert({ raster->viewport[0], raster->viewport[1], raster->viewport[2], raster->viewport[3] }).second || *vl == '2')
 						fprintf(stderr, "viewport %d %d %d %d\n", raster->viewport[0], raster->viewport[1], raster->viewport[2], raster->viewport[3]);
 				}
 				// widescreen: a window as wide as the screen opens out to the sides
