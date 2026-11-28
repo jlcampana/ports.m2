@@ -53,6 +53,13 @@ mandos, pantalla ancha) y mismas builds (contenedor del Steam Runtime). Su `CLAU
 ROMs: `/run/media/pandi/Roms/isos.ports/model2/`. Referencias (no versionadas) en
 `~/Projects/ports.lastbronx/ref/` (vf2-recomp, vf3-recomp, Keisho, driver model2 de MAME).
 
+## Estado (2026-11-28)
+
+Los tres juegos funcionan y tienen release (pre-release, sin probar en una Deck real): Sonic the
+Fighters v0.2.0, Fighting Vipers v0.2.1, Dead or Alive v0.1.0; Last Bronx (repo aparte) v0.1.4.
+Secretos con casilla propia en la selección en los cuatro. Pendiente: ver `docs/worklog.md` (Next).
+Probar siempre el binario del juego, no solo m2run (el fallo del tiempo de Sonic v0.1.0 solo salía ahí).
+
 ## Estructura
 
 Ver `docs/worklog.md` (registro) y `docs/engine.md` (cómo se monta un juego sobre el motor).
