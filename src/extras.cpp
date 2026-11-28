@@ -11,6 +11,7 @@
 // la ROM en memoria; el recompilador rehace lo que cambia (model2a::rom_code_changed).
 #include "game/game.h"
 #include "machine/model2a.h"
+#include "game/portrait.h"
 
 namespace sfight {
 
@@ -43,39 +44,6 @@ const int N_OPTIONS_EXT = 1;
 constexpr uint32_t FRAMES = 0x1fff40, GFX = 0x3f0, GFX_TABLE = 0x1480300, RECORD = 0xf4000, TILE0 = 0x3f80, PAL = 0x7f;
 constexpr uint32_t PTR_TABLE = 0xdaf3c;
 const uint8_t SECRET_IDS[] = { 3, 8, 11 };
-// colores (xBBBBBGGGGGRRRRR): 0 transparente, 1 fondo, 2 borde, 3 la "?", 4 su sombra
-const uint16_t COLOURS[5] = { 0x0000, 0x2483, 0x6318, 0x139f, 0x0842 };
-// la "?" en 12 x 12, cada punto 4 x 4 píxeles del retrato (48 x 48)
-const char *const QMARK[12] = {
-	"            ",
-	"    ####    ",
-	"   ######   ",
-	"  ###  ###  ",
-	"       ###  ",
-	"      ###   ",
-	"     ###    ",
-	"     ##     ",
-	"     ##     ",
-	"            ",
-	"     ##     ",
-	"            ",
-};
-uint8_t pixel(int x, int y)
-{
-	if (x < 2 || y < 2 || x > 45 || y > 45) return 2;   // el borde
-	const int qx = x / 4, qy = y / 4;
-	if (QMARK[qy][qx] == '#') return 3;
-	if (qx > 0 && qy > 0 && QMARK[qy - 1][qx - 1] == '#') return 4;   // la sombra, abajo a la derecha
-	return 1;
-}
-uint32_t tile_row(int t, int r)   // una fila de un tile (8 píxeles de 4 bits; el primero en los bits altos)
-{
-	const int tx = t % 6, ty = t / 6;
-	uint32_t bits = 0;
-	for (int x = 0; x < 8; x++) bits |= uint32_t(pixel(tx * 8 + x, ty * 8 + r)) << (28 - 4 * x);
-	return bits;
-}
-
 void secret_portraits(model2a &m, bool on)
 {
 	if (on) {
@@ -89,22 +57,10 @@ void secret_portraits(model2a &m, bool on)
 	for (uint8_t id : SECRET_IDS) m.set_rom32(PTR_TABLE + 4 * id, on ? FRAMES : m.rom32(PTR_TABLE + 0));   // (apagado: los de Sonic, como el arcade)
 }
 
-// los tiles y la paleta, mientras la opción está puesta (la selección los puede haber pisado al cargar)
+// los tiles y la paleta, mientras la opción está puesta (solo si el bloque 0x7f está libre o ya es nuestro)
 void secret_tiles(model2a &m)
 {
-	for (int t = 0; t < 36; t++)
-		for (int r = 0; r < 8; r++) {
-			const uint32_t bits = tile_row(t, r), a = 0x01080000 + ((TILE0 + t) * 16 + r * 2) * 2;
-			const uint32_t want = (bits >> 16) | (bits << 16);   // (la mitad alta, los 4 primeros píxeles, en la palabra baja)
-			if (m.peek32(a) != want) m.poke32(a, want);
-		}
-	for (int i = 0; i < 5; i++) {
-		const uint32_t a = 0x01800000 + (PAL * 16 + i) * 2;
-		if ((m.peek32(a & ~3u) >> ((a & 2) * 8) & 0xffff) != COLOURS[i]) {
-			const uint32_t w = m.peek32(a & ~3u), sh = (a & 2) * 8;
-			m.poke32(a & ~3u, (w & ~(0xffffu << sh)) | uint32_t(COLOURS[i]) << sh);
-		}
-	}
+	m2portrait::draw(m, TILE0, 6, 6, [](int x, int y) { return m2portrait::question_mark(x, y, 6, 6); }, m2portrait::QUESTION_COLOURS, 5);
 }
 
 void frame(model2a &m, const int *v)
