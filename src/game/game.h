@@ -84,6 +84,8 @@ struct info
 	const char *extras_help = nullptr;   // la ayuda de Extras en el menú principal (en inglés; nullptr: la genérica)
 	bool has_intro = false;              // un vídeo de introducción del jugador (assets/video/intro.mpg)
 	void (*frame)(model2a &m, const int *values) = nullptr;
+	// Arreglos de la RAM con batería guardada al cargarla (p. ej. lo que estropeó una versión anterior); true si cambió
+	bool (*fix_backup)(uint8_t *backup, size_t size) = nullptr;
 };
 
 const info &get();

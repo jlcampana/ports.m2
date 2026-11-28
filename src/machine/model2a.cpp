@@ -294,6 +294,7 @@ void assignments_sign(std::vector<u8> &b)
 
 int assignment_in(const std::vector<u8> &b, model2a::game_assignment a)
 {
+	if (!model2a::VF2_FEATURES) return -1;   // (las posiciones de VF2: en Sonic the Fighters son otros ajustes, p. ej. el tiempo)
 	if (!assignments_valid(b)) return -1;
 	const assignment_at &s = ASSIGNMENTS[int(a)];
 	const u8 v = b[s.at];

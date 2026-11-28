@@ -49,3 +49,10 @@
    against MAME; the controls page still says Guard for Barrier.
 2. Fighting Vipers (`fvipers`, Model 2B, settings probably as VF2/Sonic: AM2).
 3. Dead or Alive (`doa`, Model 2B + 317-0229 protection: port MAME's 315-5838 compressor).
+- **Bug (Sonic v0.1.0, reported by the user): no round time, rounds over at once.** `settings_from`
+  no longer checks VF2's name, so Sonic's settings block passed as VF2's and the host's first-boot
+  defaults (`set_assignment`: version 2.1, 3 rounds in versus) wrote VF2's places: bit 6 of 0x3351 is
+  Sonic's round time. m2run never runs that, so it didn't show there. Fixed: VF2's assignments only
+  with `VF2_FEATURES`; `game::info::fix_backup` repairs a saved backup (Sonic: 0x3351 and 0x3341 back
+  to 2, the block signed again). Lesson: test the game binary itself (`VF2_SCRIPT` + `VF2_QUIT_AFTER`
+  with `shot` lines), not only m2run.

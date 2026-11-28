@@ -1559,6 +1559,8 @@ int main(int argc, char **argv)
 	load_backgrounds(m, find_assets(data) + "/backgrounds");
 	load_backgrounds(m, data + "/backgrounds");
 	load_blob(backup_path, m.backup_ram().data(), m.backup_ram().size());
+	if (G.fix_backup && G.fix_backup(m.backup_ram().data(), m.backup_ram().size()))
+		fprintf(stderr, "backup: the saved settings repaired (%s)\n", backup_path.c_str());
 	load_blob(eeprom_path, m.eeprom_cells(), 64 * sizeof(u16));
 	// the ranking's names for random fighters (model2a::ranking_frame), beside the backup (not in it: the backup is the
 	// game's own, and an online match's start)
