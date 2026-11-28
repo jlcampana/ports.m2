@@ -76,6 +76,7 @@ info make()
 	g.copies = COPIES; g.n_copies = int(sizeof COPIES / sizeof COPIES[0]);
 	// INPUT_PORTS_START( schamp ): Punch 0x01, Kick 0x02, Barrier 0x04
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Barrier";
+	g.guard_name = "Barrier";   // (la pantalla de controles: "Barrier (Guard)")
 	// los ajustes del modo test, como VF2 (AM2): RAM con batería en 0x3300 (copia en 0x59c300); FREE PLAY
 	// es el 26 en 0x24 (0x1b70: cmpobne 26), con el bit 1 de 0x20 a cero
 	g.fix_backup = fix_backup;
