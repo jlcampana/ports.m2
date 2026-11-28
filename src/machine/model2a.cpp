@@ -231,6 +231,7 @@ int model2a::coin_setting() const
 	switch (game::get().settings) {
 	case game::arcade_settings::eeprom_s32: { const int v = lb_get(lb_setting::coin_table); return v < 0 ? -1 : v - 1; }
 	case game::arcade_settings::backup_vf2: return settings_from(m_backup) ? int(m_backup[SETTINGS_COIN]) : -1;
+	case game::arcade_settings::ram_coin: return m_ram_free_play ? coin_free_play() : int(m_workram[(game::get().coin_ram - 0x500000) & 0xfffff]);
 	default: return -1;
 	}
 }
@@ -238,6 +239,12 @@ int model2a::coin_setting() const
 bool model2a::set_coin_setting(int v)
 {
 	if (game::get().settings == game::arcade_settings::eeprom_s32) return lb_set(lb_setting::coin_table, v + 1);   // Last Bronx: en la EEPROM
+	if (game::get().settings == game::arcade_settings::ram_coin) {   // (cada frame en run_frame; la EEPROM, como esté)
+		const bool f = v == coin_free_play();
+		if (f == m_ram_free_play) return false;
+		m_ram_free_play = f;
+		return true;
+	}
 	if (game::get().settings != game::arcade_settings::backup_vf2) return false;
 	const u32 from = settings_from(m_backup);
 	if (!from || v < 0 || v > 0x1f || m_backup[SETTINGS_COIN] == v) return false;
@@ -1294,6 +1301,7 @@ void model2a::run_frame()
 		m_sw = u8(m_sw & ~1);
 	}
 	if (game::get().frame) game::get().frame(*this, m_options);   // (ports.m2: los Extras del juego)
+	if (m_ram_free_play && game::get().settings == game::arcade_settings::ram_coin) write_byte(game::get().coin_ram, u8(coin_free_play()));
 	while (m_frame_number == f) timeslice();
 	m_in1 = in_were[0]; m_in2 = in_were[1]; m_sw = sw_was;
 	take_audio();

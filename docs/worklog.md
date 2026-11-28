@@ -55,10 +55,18 @@
   them pointed there, the recompiler redoing what changed) and `src/game/portrait.h` (tiles and palette
   of our own in a char block the select leaves free, only while it's free or ours).
 
+- FV v0.2.1: the user saw the select's widescreen sides repeating bits of the grid: the engine carried
+  the tile layers to the sides of every wide frame. `game::info::wide_2d` lets a game say when (FV:
+  fights only).
+- Dead or Alive: `src/machine/prot0229.*` (MAME's 315-5838 compressor, 317-0229, and DOA's map at
+  0x01d80000) passes the game's check first time. `game::info::erase_ff` (regions starting at 0xff:
+  DOA's polygons). `arcade_settings::ram_coin`: DOA's test settings are in an EEPROM with its own sum,
+  so free play writes the RAM copy's coin byte every frame instead. The game has Raidou's place
+  built in (0x557a84 = 1). See ports.doa's worklog.
+
 ### Next
 
-1. Dead or Alive (`doa`, Model 2B + 317-0229 protection: port MAME's 315-5838 compressor).
-2. Sonic: the drift against MAME; the controls page says Guard for Barrier.
+1. Sonic: the drift against MAME; the controls page says Guard for Barrier.
 3. FV: the select's widescreen sides repeat bits of the grid.
 - **Bug (Sonic v0.1.0, reported by the user): no round time, rounds over at once.** `settings_from`
   no longer checks VF2's name, so Sonic's settings block passed as VF2's and the host's first-boot

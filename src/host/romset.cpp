@@ -119,7 +119,7 @@ result load(const std::string &path)
 	result res;
 	zip z;
 	if (!z.open(path)) { res.error = "Cannot read " + path + " as a zip file."; return res; }
-	for (int r = 0; r < N_REGIONS; r++) res.regions[r].assign(g.region_size[r], r == TEXTURES ? 0xff : 0);
+	for (int r = 0; r < N_REGIONS; r++) res.regions[r].assign(g.region_size[r], (g.erase_ff >> r & 1) ? 0xff : 0);
 	int bad = 0;
 	std::vector<uint8_t> d;
 	// Por CRC primero (con cualquier nombre); si no está, se informa de un archivo del mismo nombre con otro contenido

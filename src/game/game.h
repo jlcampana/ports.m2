@@ -50,6 +50,8 @@ enum class arcade_settings {
 	none,
 	backup_vf2,   // RAM con batería, bloque en 0x3300 con CRC-16 (Virtua Fighter 2, Sonic the Fighters)
 	eeprom_s32,   // EEPROM 93C46, bloque "S32Ai!" con su suma (Last Bronx)
+	ram_coin,     // un byte de la RAM del juego (coin_ram) es el ajuste de monedas; partida gratis lo pone cada frame
+	              // (Dead or Alive: su EEPROM no se toca)
 };
 
 struct info
@@ -63,6 +65,7 @@ struct info
 
 	// las ROMs
 	uint32_t region_size[N_REGIONS];
+	unsigned erase_ff = 1u << TEXTURES;   // las regiones que empiezan a 0xff (MAME ROMREGION_ERASEFF); el resto a 0
 	const program *programs; int n_programs;   // la primera completa en el zip; si ninguna, la 0
 	const rom *roms; int n_roms;               // las comunes a todas las versiones
 	const rom_copy *copies; int n_copies;
@@ -76,7 +79,8 @@ struct info
 	int wide_min_width = 490;
 	arcade_settings settings = arcade_settings::none;
 	int free_play_coin = 26;          // el ajuste de monedas (desde 0) que es FREE PLAY (VF2: 25; Last Bronx: 26, #27)
-	uint8_t assign_end = 0x5d;        // backup_vf2: el bloque GAME ASSIGNMENT va de 0x3340 a 0x3300 + esto (VF2 0x5d)
+	uint8_t assign_end = 0x5d;
+	uint32_t coin_ram = 0;            // ram_coin: la dirección del byte        // backup_vf2: el bloque GAME ASSIGNMENT va de 0x3340 a 0x3300 + esto (VF2 0x5d)
 
 	// Extras: sus opciones y lo que hacen. frame() se llama al empezar cada frame de la placa (antes
 	// de que corra el i960), con el valor de cada opción; escribe en la RAM con model2a::poke*.

@@ -553,6 +553,7 @@ private:
 	i960_device m_cpu;
 	std::unique_ptr<i960rec::runtime> m_rec;
 	prot0229 m_prot0229;   // (Dead or Alive: game::info::prot_0229)
+	bool m_ram_free_play = false;   // (arcade_settings::ram_coin: partida gratis, puesta cada frame)
 	i960rec::native_stats m_native_stats;
 	void map_plain_pages(i960rec::runtime &r);
 	std::unique_ptr<sharc_glue> m_tgp;
