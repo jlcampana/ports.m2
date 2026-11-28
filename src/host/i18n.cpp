@@ -1,6 +1,7 @@
 // The menus' languages (i18n.h). Shared with VF1 and VF2 Recomp as it is.
 #include "i18n.h"
 #include "game/game.h"
+#include "text.h"
 #include <deque>
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -36,8 +37,24 @@ struct tables
 			pseudo_text[i] = pseudo(data::EN[i]);
 			by[int(lang::pseudo)][i] = pseudo_text[i].c_str();
 		}
-		// el nombre del juego, su zip y su set de MAME (game::get()) en todos los idiomas
 		const game::info &g = game::get();
+		// el botón de guardia con el nombre del juego (game::info::guard_name): "Barrier (Guard)", "Barrier + Punch"...
+		if (g.guard_name)
+			for (int l = 0; l < LANGS; l++) {
+				auto &v = by[l];
+				if (ids::CTL_GUARD >= v.size() || !v[ids::CTL_GUARD]) continue;
+				const std::string guard = v[ids::CTL_GUARD], name = g.guard_name;
+				for (uint16_t id : { uint16_t(ids::CTL_GUARD_PUNCH), uint16_t(ids::CTL_GUARD_KICK) }) {
+					if (id >= v.size() || !v[id]) continue;
+					std::string x = v[id];
+					for (size_t at; (at = x.find(guard)) != std::string::npos;) x.replace(at, guard.size(), name);
+					named.push_back(std::move(x));
+					v[id] = named.back().c_str();
+				}
+				named.push_back(name + " (" + guard + ")");
+				v[ids::CTL_GUARD] = named.back().c_str();
+			}
+		// el nombre del juego, su zip y su set de MAME (game::get()) en todos los idiomas
 		const std::string game_name = g.title, zip = g.zip, set = g.id;
 		for (int l = 0; l < LANGS; l++)
 			for (const char *&t : by[l]) {

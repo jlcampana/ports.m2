@@ -64,6 +64,15 @@
   so free play writes the RAM copy's coin byte every frame instead. The game has Raidou's place
   built in (0x557a84 = 1). See ports.doa's worklog.
 
+- `game::info::guard_name`: the controls page names the guard button as the game does ("Barrier
+  (Guard)", the translated Guard in brackets; "Barrier + Punch"...). Sonic the Fighters. Checked with
+  `VF2_MENU_KEYS` (menu keys by passes, a key every 6 from pass 30) and `VF2_SHOT_AT` (the window at
+  those passes): `VF2_KEYS` goes by game frames, which stop while the menu is open.
+- `tools/deck/sdp-package.sh deck|linux`: a game's package in steamdeck.ports' format WITH the
+  player's ROM and the SteamGridDB images (as Last Bronx's local/ did), into steamdeck.ports' DEST
+  (/run/media/pandi/tmp/<id>) for «Ports por red» or «Instalar <Juego>.desktop»; `--install` installs
+  it on this PC with steamdeck.ports' instalar.sh. Own use only: it carries the ROM.
+
 ### Next
 
 1. Sonic: the drift against MAME; the controls page says Guard for Barrier.

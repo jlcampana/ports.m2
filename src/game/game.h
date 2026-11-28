@@ -75,6 +75,9 @@ struct info
 	bool prot_0229 = false;   // protección 317-0229 (Dead or Alive)
 	// botones del juego (Punch, Kick, Guard...), los bits 0x01, 0x02, 0x04 de IN1/IN2
 	const char *buttons[3];
+	// el nombre del botón de guardia en el juego, si no es Guard (Sonic the Fighters: "Barrier"): la pantalla de
+	// controles dice "Barrier (Guard)" y "Barrier + Punch"...; nullptr: Guard
+	const char *guard_name = nullptr;
 	// pantalla ancha: un viewport de al menos este ancho (de 496) se ensancha (Hor+)
 	int wide_min_width = 490;
 	arcade_settings settings = arcade_settings::none;
