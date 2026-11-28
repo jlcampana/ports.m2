@@ -83,7 +83,7 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMA
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 MIT
-sec "ports.m2 (the game and its engine) and vf2-recomp (MIT)"; cat LICENSE; echo; cat third_party/vf2-recomp/LICENSE
+sec "ports.m2 (the game and its engine) and vf2-recomp (MIT)"; cat ../LICENSE; echo; cat third_party/vf2-recomp/LICENSE
 sec "RmlUi (MIT)"; cat third_party/rmlui/LICENSE.txt
 sec "robin_hood and itlib (MIT), built into RmlUi"; cat third_party/rmlui/Include/RmlUi/Core/Containers/LICENSE.txt
 sec "stb_image, Sean Barrett (MIT option)"; sed -n '/ALTERNATIVE A - MIT License/,/^SOFTWARE\.$/p' third_party/stb/stb_image.h
