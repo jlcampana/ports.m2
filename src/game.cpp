@@ -2,6 +2,13 @@
 // MAME (sega/model2.cpp), y lo que el motor (ports.m2) necesita saber del juego.
 #include "game/game.h"
 
+// (src/extras.cpp, solo en el juego y m2run; débiles para las herramientas que no lo enlazan)
+namespace sfight {
+extern const game::option OPTIONS[] __attribute__((weak));
+extern const int N_OPTIONS_EXT __attribute__((weak));
+void frame(model2a &m, const int *v) __attribute__((weak));
+}
+
 namespace {
 using namespace game;
 const rom PROGRAM[] = {
@@ -53,6 +60,9 @@ info make()
 	// los ajustes del modo test, como VF2 (AM2): RAM con batería en 0x3300 (copia en 0x59c300); FREE PLAY
 	// es el 26 en 0x24 (0x1b70: cmpobne 26), con el bit 1 de 0x20 a cero
 	g.settings = arcade_settings::backup_vf2; g.free_play_coin = 26; g.assign_end = 0x60;
+	// Extras: los jefes del arcade jugables (src/extras.cpp)
+	if (&sfight::N_OPTIONS_EXT) { g.options = sfight::OPTIONS; g.n_options = sfight::N_OPTIONS_EXT; g.frame = sfight::frame; }
+	g.extras_help = "The arcade's hidden characters: Metal Sonic, Dr. Eggman and his robot, playable.";
 	return g;
 }
 }

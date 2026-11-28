@@ -16,3 +16,17 @@
   6 KNUCKLE, 7 ESPIO, 8 EGGMAN, 9 EGGMANB, 10 BEAN, 11 EGG_ROB1, 16 HONEY (a name only?). The name
   entry's list (0x97c40) also has HONEY and SUPERSONIC.
 - To check: some frames' shadows look jagged (compare with MAME).
+- Recompiler map: static analysis + 7 coverage runs (attract, 4 random 1P games, 2 VS): 2266
+  functions; natively identical to the interpreter over 12,000 frames of a game. Emulation ~8 ms a
+  frame on an i5-6500 (+2.7 ms sound; the 3D on the GPU): 57.8 fps with the CPU 32% busy.
+- Player blocks: pointers at 0x500804 (P1, 0x510d00) and 0x500808 (P2, 0x514100); the character id at
+  +0x1b0 (+0x1b1 the chosen one, put back each stage; 0x53100c/0x531010 copies). Ids 26 and up are
+  the alternate colours (a mirror match adds 26). The CPU's opponents: table 0x8f390 by stage
+  (0x500054).
+- The player select's grid: ROM table 0xdacac (Sonic, Tails, Fang, Bean, Bark, Espio, Amy, Knuckles;
+  last index at 0xdacb4). Metal Sonic (3), Dr. Eggman (8, 9) and Eggman's robot (11) play fine as a
+  player. Extras > Secret character / its place: the table in memory (src/extras.cpp). Checked:
+  Metal Sonic from Fang's place, "NEXT MATCH METALSONIC vs KNUCKLES".
+- Widescreen: the fight's window is 0 127 496 511 (sent once at boot and every frame); the engine's
+  wide_frame was VF2's (its backdrop's scroll register) and filled the sides with the edge colour.
+  Now generic (the 3D window widened): fights fill 16:9.

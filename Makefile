@@ -3,5 +3,5 @@
 M2 ?= m2
 GAME_EXE = sonicfighters
 GAME_DATA_SRC = src/game.cpp src/map.cpp
-GAME_SRC =
+GAME_SRC = src/extras.cpp
 include $(M2)/engine.mk
