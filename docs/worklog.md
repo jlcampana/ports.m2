@@ -30,3 +30,5 @@
 - Widescreen: the fight's window is 0 127 496 511 (sent once at boot and every frame); the engine's
   wide_frame was VF2's (its backdrop's scroll register) and filled the sides with the edge colour.
   Now generic (the 3D window widened): fights fill 16:9.
+- v0.1.0 had no round time (the engine wrote VF2's settings into Sonic's block, see ports.m2's
+  worklog). v0.1.1: fixed, and `fix_backup` (src/game.cpp) repairs a backup saved by v0.1.0.

@@ -45,6 +45,25 @@ const rom_copy COPIES[] = { C(0x1100000), C(0x1200000), C(0x1300000), C(0x140000
 	C(0x1700000), C(0x1800000), C(0x1900000), C(0x1a00000), C(0x1b00000), C(0x1c00000), C(0x1d00000), C(0x1e00000),
 	C(0x1f00000) };
 
+// v0.1.0 escribía en GAME ASSIGNMENT los ajustes de VF2 en sus posiciones: el bit 6 de 0x3351 (el
+// tiempo del asalto de Sonic: sin tiempo, los asaltos acaban enseguida) y 3 asaltos en versus en
+// 0x3341. Si se ve ese bit, los dos vuelven a los de fábrica (2 y 2) y se firma el bloque de nuevo
+// (CRC-16 CCITT de 0x3340-0x335f en 0x3302).
+bool fix_backup(uint8_t *b, size_t n)
+{
+	constexpr size_t S = 0x3300;
+	if (n < S + 0x60 || !(b[S + 0x51] & 0x40) || b[S + 0x51] > 0x4f) return false;
+	b[S + 0x51] = 2;
+	if (b[S + 0x41] == 3) b[S + 0x41] = 2;
+	uint16_t crc = 0;
+	for (size_t i = S + 0x40; i < S + 0x60; i++) {
+		crc ^= uint16_t(b[i] << 8);
+		for (int k = 0; k < 8; k++) crc = (crc & 0x8000) ? uint16_t((crc << 1) ^ 0x1021) : uint16_t(crc << 1);
+	}
+	b[S + 2] = uint8_t(crc); b[S + 3] = uint8_t(crc >> 8);
+	return true;
+}
+
 info make()
 {
 	info g{};
@@ -59,6 +78,7 @@ info make()
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Barrier";
 	// los ajustes del modo test, como VF2 (AM2): RAM con batería en 0x3300 (copia en 0x59c300); FREE PLAY
 	// es el 26 en 0x24 (0x1b70: cmpobne 26), con el bit 1 de 0x20 a cero
+	g.fix_backup = fix_backup;
 	g.settings = arcade_settings::backup_vf2; g.free_play_coin = 26; g.assign_end = 0x60;
 	// Extras: los jefes del arcade jugables (src/extras.cpp)
 	if (&sfight::N_OPTIONS_EXT) { g.options = sfight::OPTIONS; g.n_options = sfight::N_OPTIONS_EXT; g.frame = sfight::frame; }
