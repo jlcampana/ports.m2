@@ -15,6 +15,7 @@
 #     --serve     después, arranca el servidor de steamdeck.ports (tools/serve.sh)
 #
 # Lo que conserva el instalador al reinstalar: settings.ini, backup1, eeprom, ranking_names.txt, Screenshots.
+# Con INTRO=1 en dist/game.conf y assets/video/intro.mpg en la carpeta del juego, el paquete lleva la intro.
 set -euo pipefail
 M2=$(cd "$(dirname "$0")/../.." && pwd)
 GAME=$(pwd)
@@ -76,6 +77,10 @@ rm -rf "$STAGE" && mkdir -p "$STAGE"
 tar xzf "$TARBALL" -C "$STAGE"
 mv "$STAGE/$DIR" "$STAGE/$ID"
 cp "$ROM" "$STAGE/$ID/roms/$ZIP"
+# la intro del jugador (Last Bronx: su vídeo de Saturn, assets/video/intro.mpg; nunca en git)
+if [[ "${INTRO:-0}" == 1 && -f "$GAME/assets/video/intro.mpg" ]]; then
+	mkdir -p "$STAGE/$ID/assets/video" && cp "$GAME/assets/video/intro.mpg" "$STAGE/$ID/assets/video/"
+fi
 echo "$VERSION" >"$STAGE/$ID/.release-tag"
 
 # 3. las imágenes (dist/art.conf; en caché)
