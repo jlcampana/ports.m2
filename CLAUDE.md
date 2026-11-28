@@ -58,5 +58,11 @@ vf3-recomp, Keisho, driver model2 de MAME) y `ref/mame/` (compresor 315-5838).
 
 ## Estado (2026-11-28)
 
-Los cuatro juegos funcionan y tienen release (pre-release, sin probar en una Deck real). Pendiente:
+Los cuatro juegos funcionan y tienen release en el monorepo (pre-release, sin probar en una Deck
+real): sonicfighters-v0.3.0, fvipers-v0.3.0, doa-v0.2.0, lastbronx-v0.2.0. Pendiente:
 `docs/worklog.md` (Next).
+
+Las carpetas antiguas `~/Projects/ports.sonicfighters`, `ports.fightingvipers`, `ports.doa` y
+`ports.lastbronx` son clones de los repos archivados: ya no se trabaja en ellas (todo aquí). De
+`ports.lastbronx` solo siguen sirviendo `ref/` (referencias) y su `local/` (los paquetes con ROM para la
+Deck, sustituido por `engine/tools/deck/sdp-package.sh`).
