@@ -1,0 +1,62 @@
+# Dead or Alive Recomp
+
+**Dead or Alive** (Tecmo, 1996, on SEGA's Model 2B CRX) as a native game for Linux and the Steam
+Deck. The arcade's i960 program is recompiled to native code from your ROM when the game starts; the
+rest of the board (SHARC, 3D, tiles, sound, the 317-0229 protection) runs on the shared Model 2
+engine, [ports.m2](https://github.com/jlcampana/ports.m2) (code from MAME and
+[vf2-recomp](https://github.com/mr-finster/vf2-recomp)).
+
+> An unofficial fan project: not made, approved or supported by Tecmo / Koei Tecmo or SEGA.
+> **No game files are included**: you need your own dump of the arcade game.
+
+## ROMs
+
+MAME's **`doa`** set (`doa.zip`, Dead or Alive, Model 2B, Revision C). Files are recognised by their
+CRC, not their names; the billboard ROM (`epr-18022.ic2`) isn't needed. The Model 2A sets (`doaa`,
+`doaab`, `doaae`) aren't supported. The game reads `roms/doa.zip` next to the program; if it isn't
+there, it lets you pick it with a file picker.
+
+## Playing (releases)
+
+[Releases](https://github.com/jlcampana/ports.doa/releases) has two packages:
+`DeadOrAlive-<version>-steamdeck.tar.gz` (tuned for the Deck's CPU) and
+`DeadOrAlive-<version>-linux-x86_64.tar.gz` (any x86-64 Linux with Vulkan).
+
+```sh
+tar xzf DeadOrAlive-*-steamdeck.tar.gz
+cd DeadOrAlive
+./install.sh --rom /path/to/doa.zip
+```
+
+`install.sh` copies the game to `~/Games/DeadOrAlive` (on the Deck it offers the SD card), adds it to
+**Steam** as a native game (no Proton) with its
+[SteamGridDB](https://www.steamgriddb.com/game/37548) artwork (downloaded at install time) and, on a
+PC, to the applications menu. It works on the Steam Deck and on desktop Linux such as Fedora (Steam
+native or Flatpak; close Steam first on a PC).
+
+## Building
+
+```sh
+git clone --recursive https://github.com/jlcampana/ports.doa.git
+cd ports.doa
+m2/tools/linux/deps.sh              # dependencies (Fedora, Debian/Ubuntu, Arch, openSUSE)
+m2/tools/linux/build.sh             # build/bin/deadoralive
+build/bin/deadoralive /path/to/doa.zip
+
+m2/tools/deck/deps.sh               # podman/docker + the Steam Runtime build image
+m2/tools/deck/build.sh              # build/release/DeadOrAlive-<v>-steamdeck.tar.gz
+m2/tools/linux/build.sh --release   # build/release/DeadOrAlive-<v>-linux-x86_64.tar.gz
+```
+
+## Features
+
+- Gamepads and keyboard, remappable (Punch, Kick, Hold and their combinations).
+- Widescreen (16:9, 16:10, 21:9 or the window's shape): the 3D is widened, the HUD stays 4:3.
+- Free play by default (Menu > Arcade), and the arcade's own test mode.
+- Extras: Raidou, the final boss, playable in his own place at the player select (the game's own,
+  right of Gen Fu); the region (Japan, USA, Export: the language of the texts; USA by default).
+
+## License
+
+MIT (`LICENSE`). The engine's third-party code is listed in `m2/third_party/README.md`.
+Dead or Alive is © Koei Tecmo.
