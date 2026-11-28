@@ -52,7 +52,8 @@ m2/tools/linux/build.sh --release   # build/release/SonicTheFighters-<v>-linux-x
 - Gamepads and keyboard, remappable (Punch, Kick, Barrier and their combinations).
 - Widescreen (16:9, 16:10, 21:9 or the window's shape): the 3D is widened, the HUD stays 4:3.
 - Free play by default (Menu > Arcade), and the arcade's own test mode.
-- Extras: the arcade's hidden characters (see the menu).
+- Extras: the arcade's bosses as playable fighters: Metal Sonic, Dr. Eggman and his robot get their own places
+  at the player select, after Knuckles.
 
 ## License
 

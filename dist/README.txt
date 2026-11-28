@@ -37,7 +37,8 @@ Everything can be changed in the menu (Controls).
 THE MENU
   Display: widescreen (16:9, 16:10, 21:9) widens the 3D; Picture shape > 4:3 is the arcade's.
   Arcade: free play (on by default) and the arcade's own test mode (all its settings).
-  Extras: the arcade's hidden characters.
+  Extras: the arcade's bosses (Metal Sonic, Dr. Eggman and his robot) as fighters of their own, after
+  Knuckles at the player select ("?" places).
 
 Settings, screenshots and log.txt are kept in this folder. LICENSES.txt lists the third-party
 software it uses.

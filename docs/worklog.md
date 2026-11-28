@@ -32,3 +32,13 @@
   Now generic (the 3D window widened): fights fill 16:9.
 - v0.1.0 had no round time (the engine wrote VF2's settings into Sonic's block, see ports.m2's
   worklog). v0.1.1: fixed, and `fix_backup` (src/game.cpp) repairs a backup saved by v0.1.0.
+- The user asked for the secret characters as places of their own, after the last fighter, with a "?"
+  portrait of ours. Extras > Secret characters (on by default): the grid table moved to 0x1fff00 with
+  Metal Sonic, Dr. Eggman and his robot after Knuckles (the 25 instructions reading the table and the
+  9 reading its last index pointed there), the row's step from 7 to 5 tile columns (the 9 "mulo 7" of
+  the select) so the 11 portraits fit (they overlap a column). The bosses had no small portrait (their
+  frame list, 0xdaf3c[id], is Sonic's): a new list (0x1fff40) with graphic 0x3f0 (unused), its record
+  in main_data 0xf4000 (6 x 6 tiles 0x3f80.., the char block 0x7f that the select leaves free, its
+  palette 0x7f written with our colours) and the tiles drawn by `src/extras.cpp` (a "?", nothing from
+  the ROM). Checked in m2run and the game: the select, the big name and model, the fight; with the
+  option off the game is unchanged (4,000 frames identical).
