@@ -1,0 +1,7 @@
+# Nunca versionar archivos del juego ni derivados
+build/
+ref/
+*.bin
+*.zip
+roms/
+log.txt
