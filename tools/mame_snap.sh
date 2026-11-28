@@ -5,7 +5,7 @@
 #
 #   tools/mame_snap.sh <carpeta> <frames a,b,c> [entradas.lua]
 #
-# ROMS: carpeta con lastbrnx.zip y segabill.zip. El SHARC va sin DRC (-nodrc), como nuestro
+# GAME: el set de MAME (lastbrnx por defecto; sfight, fvipers, doa). ROMS: carpetas (separadas por ;) con su zip y segabill.zip. El SHARC va sin DRC (-nodrc), como nuestro
 # intérprete. NVRAM nueva en cada ejecución (EEPROM y backup de fábrica, como vf2run).
 # SCRIPT_EVENTS: las entradas de un guion de vf2run (el script_events.txt que deja `vf2run --script`
 # en su carpeta), puestas al acabar su frame como hace vf2run.
@@ -13,7 +13,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=$(realpath -m "${1:?carpeta}"); FRAMES=${2:?frames}; LUA=${3:-}
-ROMS=${ROMS:?define ROMS con la carpeta de lastbrnx.zip y segabill.zip}
+ROMS=${ROMS:?define ROMS con la carpeta del zip y segabill.zip}
+GAME=${GAME:-lastbrnx}
 mkdir -p "$OUT"
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/lbsnap.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
@@ -85,7 +86,7 @@ end)
 EOF
 	[ -n "$LUA" ] && cat "$LUA"
 } > "$WORK/snap.lua"
-(cd "$WORK" && mame lastbrnx -rompath "$ROMS" -nodrc -video none -sound none -nothrottle -seconds_to_run 100000 \
+(cd "$WORK" && mame "$GAME" -rompath "$ROMS" -nodrc -video none -sound none -nothrottle -seconds_to_run 100000 \
 	-skip_gameinfo -nvram_directory nv -cfg_directory cfg -snapshot_directory "$OUT" \
 	-autoboot_script snap.lua -autoboot_delay 0 2>&1 | grep -v osd_subst || true)
 ls "$OUT" | grep -c '^mame_f' | xargs echo "ficheros:"

@@ -34,3 +34,18 @@
   `~/Projects/steamdeck.ports/local.conf`); `make_icon.py` draws letters on a faceted tile.
 - Removed what only VF2 or other platforms used: netplay tests and fuzzers, Mac/Windows/Android
   tools.
+- `tools/mame_snap.sh` takes `GAME` (the MAME set); give it absolute paths (it changes directory).
+  Sonic against `mame sfight -nodrc` with the same inputs: frame 2000 identical (the jagged shadows
+  are the game's own), but by frame 3100 the games have drifted apart (MAME has a K.O. ours doesn't
+  yet): some timing differs between them. To look into (Last Bronx stayed identical).
+- Packages: the build image (`localhost/m2-build:sniper`) builds; Sonic's Deck and Linux packages
+  (8 MB) install with `install.sh --no-steam` here, download the 5 SteamGridDB images and run from
+  the Steam Runtime build on Fedora (Vulkan, 57.4 fps). Not yet tried: adding to the Flatpak Steam
+  (Steam must be closed) and a real Steam Deck.
+
+### Next
+
+1. Sonic: publish v0.1.0 (packages in `ports.sonicfighters/build/release/`); look into the drift
+   against MAME; the controls page still says Guard for Barrier.
+2. Fighting Vipers (`fvipers`, Model 2B, settings probably as VF2/Sonic: AM2).
+3. Dead or Alive (`doa`, Model 2B + 317-0229 protection: port MAME's 315-5838 compressor).
