@@ -268,6 +268,13 @@ public:
 	// (la ROM del programa en memoria: los juegos cambian datos suyos, p. ej. la tabla de la selección; nunca código)
 	u8 rom8(u32 a) const { return a < m_roms.regions[romset::MAINCPU].size() ? m_roms.regions[romset::MAINCPU][a] : 0; }
 	void set_rom8(u32 a, u8 v) { if (a < m_roms.regions[romset::MAINCPU].size()) m_roms.regions[romset::MAINCPU][a] = v; }
+	// (la ROM de datos, main_data: gráficos que añade un juego, en una zona libre)
+	void set_data8(u32 a, u8 v) { auto &d = m_roms.regions[romset::MAIN_DATA]; if (a < d.size()) d[a] = v; }
+	u8 data8(u32 a) const { return a < m_data.size() ? m_data[a] : 0; }
+	u32 rom32(u32 a) const { return u32(rom8(a) | rom8(a + 1) << 8 | rom8(a + 2) << 16 | u32(rom8(a + 3)) << 24); }
+	void set_rom32(u32 a, u32 v) { for (int i = 0; i < 4; i++) set_rom8(a + i, u8(v >> (8 * i))); }
+	// (tras cambiar código de la ROM: el recompilador lo vuelve a hacer, unas décimas de segundo)
+	void rom_code_changed(u32 a, u32 n) { if (m_rec) m_rec->code_changed(a, n); }
 	const std::vector<u8> &workram() const { return m_workram; }
 	const segas24_tile &tiles() const { return m_tiles; }
 	// Online play's names under the energy bars (hud_names.h), in the 2D picture only, and their flags: "" none
