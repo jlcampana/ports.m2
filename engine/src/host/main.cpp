@@ -594,7 +594,8 @@ hotkey read_inputs(model2a &m, SDL_Gamepad *pads[2], pad_state ps[2], const play
 		key_coin_was[p] = kcoin;
 
 		const uint8_t coin_bit = p ? IN0_COIN2 : IN0_COIN1, start_bit = p ? IN0_START2 : IN0_START1;
-		if (SDL_Gamepad *g = pads[p]) {
+		static const bool twin = G.twin_stick;
+		if (SDL_Gamepad *g = twin && p == 1 ? nullptr : pads[p]) {   // (twin_stick: the first pad is both levers')
 			uint8_t &b = in[1 + p];
 			auto btn = [&](SDL_GamepadButton x) { return SDL_GetGamepadButton(g, x); };
 			const int lx = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX), ly = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
@@ -633,6 +634,20 @@ hotkey read_inputs(model2a &m, SDL_Gamepad *pads[2], pad_state ps[2], const play
 				if (btn(SDL_GAMEPAD_BUTTON_RIGHT_STICK)) st.back_combo = true;   // (View + R3: the free camera's, read each pass)
 				if (rb && !rb_was[p]) { hk = hotkey::aspect; st.back_combo = true; }
 				lb_was[p] = lb; rb_was[p] = rb;
+			} else if (twin) {
+				// the right lever on the right stick, the shots on the triggers and the turbos on the shoulders
+				const int rx = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX), ry = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY);
+				if (ry < -dead) in[2] |= PL_UP;
+				if (ry > dead) in[2] |= PL_DOWN;
+				if (rx < -dead) in[2] |= PL_LEFT;
+				if (rx > dead) in[2] |= PL_RIGHT;
+				if (player_controls::pad_down(g, PAD_LT)) in[1] |= PL_PUNCH;
+				if (btn(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) in[1] |= PL_KICK;
+				if (player_controls::pad_down(g, PAD_RT)) in[2] |= PL_PUNCH;
+				if (btn(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) in[2] |= PL_KICK;
+				if (start && !st.start_was) press_start();
+				start_held |= start;
+				start_now |= start;
 			} else {
 				for (int a = C_GUARD; a < C_START; a++)
 					if (ctl[p].pad_either(g, a)) b |= BITS[a];   // (not Start nor Coin)
@@ -4924,6 +4939,9 @@ int main(int argc, char **argv)
 				d.product_id = Uint16(0x100 + vpads.size());   // (each its own GUID)
 				const SDL_JoystickID id = SDL_AttachVirtualJoystick(&d);
 				vpads.push_back({ id, id ? SDL_OpenJoystick(id) : nullptr });
+				if (vpads.back().second)   // (its sticks at rest in the middle and its triggers let go: else they start at one end)
+					for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; a++)
+						SDL_SetJoystickVirtualAxis(vpads.back().second, a, a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ? -32768 : 0);
 				fprintf(stderr, "test: %s plugged in at pass %lld\n", name.c_str(), (long long)pass);
 			} else if (ev.buttons.size() == 1 && ev.buttons[0] == "unplug" && ev.at == pass && !vpads.empty()) {
 				if (vpads.back().second) SDL_CloseJoystick(vpads.back().second);

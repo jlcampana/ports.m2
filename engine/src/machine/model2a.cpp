@@ -222,6 +222,58 @@ bool model2a::lb_set(lb_setting s, int v)
 	return true;
 }
 
+// eeprom_block (Virtual-On): el ajuste de monedas en un bloque de AM3 de la EEPROM (game::info::eeprom), con su suma
+// (crc_table 0: found in the program, as the routine has it: after its seed, lda 0xdebdeb00, the first
+//  ldos table[g4*2] (MEMB, its displacement in the next word); each version of the program has it elsewhere)
+static u32 block_table(const std::vector<u8> &rom, const game::eeprom_layout &e)
+{
+	if (e.crc_table) return e.crc_table;
+	static u32 found = u32(-1);
+	if (found != u32(-1)) return found;
+	found = 0;
+	auto w = [&](size_t a) { return u32(rom[a] | rom[a + 1] << 8 | rom[a + 2] << 16 | u32(rom[a + 3]) << 24); };
+	for (size_t a = 0; a + 8 <= rom.size() && !found; a += 4)
+		if (w(a) == 0xdebdeb00)
+			for (size_t b = a + 4; b + 8 <= rom.size() && b < a + 0x60; b += 4)
+				if ((w(b) & 0xff07ffff) == 0x88003894) { found = w(b + 4); break; }   // (ldos disp[g4*2],reg)
+	fprintf(stderr, "eeprom: the settings' checksum table at 0x%x\n", found);
+	return found;
+}
+
+static u16 block_sum(const std::vector<u8> &rom, const u16 *cells, const game::eeprom_layout &e)
+{
+	const u32 t = block_table(rom, e);
+	auto table = [&](u32 i) { const u32 a = t + i * 2; return t && a + 1 < rom.size() ? u32(rom[a] | rom[a + 1] << 8) : 0u; };
+	u32 g0 = 0xdebdeb00;
+	for (int i = 0; i < e.data_len; i++) g0 = ((g0 + ee_byte(cells, e.data_from + i)) << 8) ^ (table(g0 >> 24) << 16);
+	g0 = (g0 << 8) ^ (table(g0 >> 24) << 16);
+	return u16(g0 >> 16);
+}
+
+static bool block_valid(const std::vector<u8> &rom, const u16 *cells, const game::eeprom_layout &e)
+{
+	for (int i = 0; e.head[i]; i++) if (ee_byte(cells, i) != u8(e.head[i])) return false;
+	return block_sum(rom, cells, e) == u16(ee_byte(cells, e.sum_at) | ee_byte(cells, e.sum_at + 1) << 8);
+}
+
+static int block_coin(const std::vector<u8> &rom, const u16 *cells)
+{
+	const game::eeprom_layout &e = game::get().eeprom;
+	return block_valid(rom, cells, e) ? int(ee_byte(cells, e.coin_at)) - 1 : -1;
+}
+
+static bool block_set_coin(const std::vector<u8> &rom, u16 *cells, int v)
+{
+	const game::eeprom_layout &e = game::get().eeprom;
+	if (!block_valid(rom, cells, e) || v < 0 || v > 0xfe || ee_byte(cells, e.coin_at) == v + 1) return false;
+	ee_set(cells, e.coin_at, u8(v + 1));
+	const u16 sum = block_sum(rom, cells, e);
+	ee_set(cells, e.sum_at, u8(sum));
+	ee_set(cells, e.sum_at + 1, u8(sum >> 8));
+	for (int b = 0; b < e.copy; b++) ee_set(cells, b + e.copy, ee_byte(cells, b));   // (la copia, entera)
+	return true;
+}
+
 bool model2a::free_play() const { const int c = coin_setting(); return c >= 0 && c == coin_free_play(); }
 
 bool model2a::force_free_play() { return set_coin_setting(coin_free_play()); }
@@ -232,6 +284,7 @@ int model2a::coin_setting() const
 	case game::arcade_settings::eeprom_s32: { const int v = lb_get(lb_setting::coin_table); return v < 0 ? -1 : v - 1; }
 	case game::arcade_settings::backup_vf2: return settings_from(m_backup) ? int(m_backup[SETTINGS_COIN]) : -1;
 	case game::arcade_settings::ram_coin: return m_ram_free_play ? coin_free_play() : int(m_workram[(game::get().coin_ram - 0x500000) & 0xfffff]);
+	case game::arcade_settings::eeprom_block: return block_coin(m_rom, m_eeprom.cells);
 	default: return -1;
 	}
 }
@@ -239,6 +292,7 @@ int model2a::coin_setting() const
 bool model2a::set_coin_setting(int v)
 {
 	if (game::get().settings == game::arcade_settings::eeprom_s32) return lb_set(lb_setting::coin_table, v + 1);   // Last Bronx: en la EEPROM
+	if (game::get().settings == game::arcade_settings::eeprom_block) return block_set_coin(m_rom, m_eeprom.cells, v);   // Virtual-On
 	if (game::get().settings == game::arcade_settings::ram_coin) {   // (cada frame en run_frame; la EEPROM, como esté)
 		const bool f = v == coin_free_play();
 		if (f == m_ram_free_play) return false;

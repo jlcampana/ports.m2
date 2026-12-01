@@ -54,6 +54,7 @@ a cada pieza.
 | Fighting Vipers | `games/fvipers` | `fvipers-v*` | 34896 | `fvipers.zip` (Rev. D) |
 | Dead or Alive | `games/doa` | `doa-v*` | 37548 | `doa.zip` (Model 2B, Rev. C) |
 | Last Bronx | `games/lastbronx` | `lastbronx-v*` | 5245248 | `lastbrnx.zip` |
+| Virtual-On | `games/virtualon` | `virtualon-v*` | 38099 | `von.zip` (Export) |
 
 ROMs: `/run/media/pandi/Roms/isos.ports/model2/` (Last Bronx: `/run/media/pandi/Roms/isos.ports/lastbrox/`).
 MAME 0.289 con sets completos en `/run/media/pandi/Roms/fullsets/mame/MAME 0.289 ROMs (non-merged)/`

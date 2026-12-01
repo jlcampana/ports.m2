@@ -52,7 +52,13 @@ enum class arcade_settings {
 	eeprom_s32,   // EEPROM 93C46, bloque "S32Ai!" con su suma (Last Bronx)
 	ram_coin,     // un byte de la RAM del juego (coin_ram) es el ajuste de monedas; partida gratis lo pone cada frame
 	              // (Dead or Alive: su EEPROM no se toca)
+	eeprom_block, // EEPROM 93C46, un bloque de AM3 con cabecera, suma (el CRC por tabla de Last Bronx) y copia: eeprom (Virtual-On)
 };
+
+// eeprom_block: dónde está cada cosa (bytes de la EEPROM). La suma es la rutina de AM3 que usa Last Bronx (semilla
+// 0xdebdeb00, la tabla de 256 palabras en la ROM del programa), sobre data_len bytes desde data_from; el bloque
+// entero se repite en copy. coin_at: COIN/CREDIT SETTING, de 1 (#1) en adelante.
+struct eeprom_layout { const char *head; uint32_t crc_table; int sum_at, data_from, data_len, copy, coin_at; };
 
 struct info
 {
@@ -78,11 +84,17 @@ struct info
 	// el nombre del botón de guardia en el juego, si no es Guard (Sonic the Fighters: "Barrier"): la pantalla de
 	// controles dice "Barrier (Guard)" y "Barrier + Punch"...; nullptr: Guard
 	const char *guard_name = nullptr;
+	// doble palanca (Virtual-On): un solo jugador con dos palancas, la izquierda en IN1 y la derecha en IN2 (cada una
+	// con disparo 0x01 y turbo 0x02). El mando del jugador 1 las lleva las dos: stick izquierdo o cruceta y stick derecho,
+	// LT/RT los disparos y LB/RB los turbos; en el teclado, las teclas del jugador 1 la izquierda y las del 2 la derecha.
+	// El mando del jugador 2 no se usa.
+	bool twin_stick = false;
 	// pantalla ancha: un viewport de al menos este ancho (de 496) se ensancha (Hor+)
 	int wide_min_width = 490;
 	arcade_settings settings = arcade_settings::none;
 	int free_play_coin = 26;          // el ajuste de monedas (desde 0) que es FREE PLAY (VF2: 25; Last Bronx: 26, #27)
 	uint8_t assign_end = 0x5d;
+	eeprom_layout eeprom{};           // eeprom_block: su formato
 	uint32_t coin_ram = 0;            // ram_coin: la dirección del byte        // backup_vf2: el bloque GAME ASSIGNMENT va de 0x3340 a 0x3300 + esto (VF2 0x5d)
 
 	// Extras: sus opciones y lo que hacen. frame() se llama al empezar cada frame de la placa (antes

@@ -23,9 +23,14 @@ Its versions are tags `<GAME_TAG>-vX.Y.Z`; the builds take the latest one (witho
 - ROMs: region sizes, program versions (the first complete one in the zip is used), the common
   ROMs, `ROM_COPY`s, as in MAME's `ROM_START`.
 - Board: `geo_mesh` (Last Bronx), `prot_0229` (Dead or Alive).
+- Controls: `twin_stick` (Virtual-On): one player with two levers, IN1 the left and IN2 the right;
+  player 1's pad drives both (its two sticks, LT/RT the shots, LB/RB the turbos), the keyboard's
+  player 1 and 2 keys the left and right lever.
 - Arcade settings: `backup_vf2` (AM2's block at 0x3300 of backup RAM with CRC-16: VF2, Sonic the
   Fighters, Fighting Vipers), `eeprom_s32` (the 93C46 "S32Ai!" block: Last Bronx) or `ram_coin` (a byte
-  of the game's RAM copy, written every frame: Dead or Alive), `free_play_coin` (the coin
+  of the game's RAM copy, written every frame: Dead or Alive), `eeprom_block` (an AM3 block in the
+  EEPROM described by `eeprom`: its header, its sum's place and range, its copy, the coin byte;
+  the sum's table found in the program when `crc_table` is 0: Virtual-On), `free_play_coin` (the coin
   setting that is FREE PLAY) and `assign_end`. The engine uses them for Free play (the PC way of
   playing); everything else is in the game's own test mode (Menu > Arcade > Service menu).
 - Extras: `options` (saved in settings.ini by key), `frame(model2a&, values)` at the start of every
