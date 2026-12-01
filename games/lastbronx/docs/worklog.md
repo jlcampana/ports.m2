@@ -293,5 +293,10 @@ Watch's review (2006-07-27). From the arcade:
   Translucent trails (`game::info::trail_textures`, on by default; settings.ini version 9): those
   polygons blended at half over what's behind them, with the engine's blend (flicker_steady's).
   Checked with Nagi only; another fighter's trail with another texture: one line in `TRAILS`.
-- Reported by the user: with the free camera the trail is in another plane (the game seems to build
-  it already in the camera's space). Not looked into yet.
+- Reported by the user: with the free camera the trails stayed where the game's camera saw them. They
+  come through the geometrizer's direct data (command 02/12): points already in the camera's space,
+  the focus applied, no matrix, so the free camera's F (applied to the objects' matrices) missed them.
+  `geo_direct_data` now takes each point out of the focus, puts it through F and focuses it again, with
+  the free camera's near plane (only in a list set up again for a picture, the full-screen window's,
+  as the objects). Checked: paused in Nagi's attack, the camera turned 12 degrees: the trail goes with
+  her, nothing left in the old view.

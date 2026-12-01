@@ -2556,19 +2556,34 @@ u32 *model2_video::geo_direct_data(geo_state *geo, u32 opcode, u32 *input)
 	u32  tpa = GEO_NEXT(input);     /* Texture Point Address */
 	u32  tha = GEO_NEXT(input);     /* Texture Header Address */
 
+	// the free camera: the game's points are already in its camera's space, its focus applied (Last Bronx's weapon
+	// trails): each one taken out of the focus, put through F as the objects' matrices are, and focused again
+	const bool fc = m_fc_apply && m_replay && raster->viewport[2] - raster->viewport[0] >= 495 && std::abs(raster->viewport[3] - raster->viewport[1]) >= 383;
+	float pt[3];
+	int got = 0;
+	auto point = [&](u32 w) {
+		if (!fc) { model2_3d_push(raster, w >> 8); return; }
+		pt[got++] = u2f(w & 0xffffff00u);
+		if (got < 3) return;
+		got = 0;
+		const double fx = geo->focus.x ? geo->focus.x : 1.0, fy = geo->focus.y ? geo->focus.y : 1.0;
+		const double c[3] = { pt[0] / fx, pt[1] / fy, pt[2] };
+		const double *F = m_fc_F;
+		double o[3];
+		for (int r = 0; r < 3; r++) o[r] = F[r] * c[0] + F[3 + r] * c[1] + F[6 + r] * c[2] + F[9 + r];
+		model2_3d_push(raster, f2u(float(o[0] * fx)) >> 8);
+		model2_3d_push(raster, f2u(float(o[1] * fy)) >> 8);
+		model2_3d_push(raster, f2u(float(o[2])) >> 8);
+	};
+	if (fc) raster->fc_near = m_fc_near;
+
 	/* push the initial set of data to the 3d rasterizer */
 	model2_3d_push(raster, (opcode >> 23) - 1);
 	model2_3d_push(raster, tpa);
 	model2_3d_push(raster, tha);
 
-	/* push the initial points */
-	model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* x */
-	model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* y */
-	model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* z */
-
-	model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* x */
-	model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* y */
-	model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* z */
+	/* push the initial points: x, y, z twice */
+	for (int k = 0; k < 6; k++) point(GEO_NEXT(input));
 
 	/* read in the attributes */
 	u32  attr;
@@ -2583,22 +2598,15 @@ u32 *model2_video::geo_direct_data(geo_state *geo, u32 opcode, u32 *input)
 		/* push distance */
 		model2_3d_push(raster, (GEO_NEXT(input)) >> 8);
 
-		/* push the next point */
-		model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* x */
-		model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* y */
-		model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* z */
-
-		/* if it's a quad, output another point */
+		/* push the next point; if it's a quad, another */
+		for (int k = 0; k < 3; k++) point(GEO_NEXT(input));
 		if (attr & 1)
-		{
-			model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* x */
-			model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* y */
-			model2_3d_push(raster, (GEO_NEXT(input)) >> 8); /* z */
-		}
+			for (int k = 0; k < 3; k++) point(GEO_NEXT(input));
 	}
 
 	/* we're done */
 	model2_3d_push(raster, 0);
+	if (fc) raster->fc_near = 0;
 
 	return input;
 }
