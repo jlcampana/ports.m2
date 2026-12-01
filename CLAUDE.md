@@ -19,6 +19,10 @@ a cada pieza.
   `.gitignore`. Las imágenes de SteamGridDB tampoco: el instalador las descarga (`dist/art.conf`).
 - `/tmp` es un tmpfs pequeño: compilar con `TMPDIR=$PWD/build/tmp` (los .s de m68000-sd*.cpp son
   enormes). `/home` va justo de espacio.
+- **settings.ini lleva versión** (decisión del usuario, 2026-12-01): cada cambio de su estructura (una clave
+  nueva, quitada o leída de otra forma, o un valor por defecto distinto) sube `VERSION` en
+  `engine/src/host/main.cpp` (`settings::load`). Un fichero de otra versión no se lee: los ajustes vuelven a
+  fábrica (se conservan `online_name`, `roms_folder` y los `pad_mapping`). Nada de mejoras paso a paso.
 - Probar siempre también el binario del juego (`VF2_SCRIPT` + `VF2_QUIT_AFTER`; el menú con
   `VF2_MENU_KEYS` + `VF2_SHOT_AT`), no solo m2run: el fallo del tiempo de Sonic v0.1.0 solo salía ahí.
 

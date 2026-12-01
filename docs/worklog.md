@@ -108,6 +108,12 @@
   Bronx and Fighting Vipers (the same timer at the same frame as without it). Texts: English and
   Spanish (the rest fall back to English).
 
+- **settings.ini versioned, reset on a mismatch** (the user's decision): `VERSION` (7 now: 3D zoom,
+  the new pad buttons) goes up whenever settings.ini's structure changes; a file of another version
+  (or none said) isn't read, the defaults are used and written at once. Kept: online_name,
+  roms_folder, the pad_mapping lines. The step-by-step upgrades (music 20 to 50, the GPU failures,
+  the phone's fullscreen, the old pad buttons, Arcade mode's coin on View) are gone.
+
 ### Next
 
 1. Sonic: the drift against MAME; the controls page says Guard for Barrier.

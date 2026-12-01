@@ -919,25 +919,15 @@ struct settings
 	int zoom3d = 0;                 // Display > 3D zoom: 0 off, n the 3D at 100 + 10n % (ZOOM_STEPS)
 	int jacky_bird = 0;             // Jacky's stage's bird: 0 the arcade's code (both players), 1 one player's, 2 always
 	bool debug_mode = false;        // Arcade settings: Debug mode, the arcade's own (model2a::set_debug_mode), offline only
-	// settings.ini's version: 2 from v0.1.2 (none before), 3 from the GPU's failures forgotten once
-	// (v0.1.15) or the phone's fullscreen, 4 from Rounds to win (vs player) 3 (v0.1.17), 5 the same
-	// once more, for everyone (v0.1.18). Its upgrades, once, as it's read:
-	//   2: the old default music volume, 20, to the new one, 50 (the music's stereo reverb mended:
-	//      at 20 it's now too quiet); a 20 chosen later is kept (the file then says version 2)
-	//   3: on a phone, fullscreen = 0 (the old default: the menu couldn't open on Android before
-	//      this version, so the player never chose it) to 1, the new default; the GPU's failures
-	//      saved by older builds forgotten once
-	//   4: Rounds to win (vs player) 2 (the factory's, every player's until now) to 3, VF3's and the tournaments' (in the
-	//      game's own settings, as the boot starts: vs_rounds_to_3); a 2 chosen later is kept
-	//   5: the same once more, for everyone (2 Nov: online matches always first to 3, the offline setting 3 too): a 2
-	//      kept in the NVRAM by an install whose settings.ini was then deleted had never moved. No settings.ini at all
-	//      moves it too (the NVRAM may be an old one's); a 2 chosen after the move is kept (the file then says 5)
-	//   6: the pad's new default buttons (controls.h's DEFAULT_PAD): a player whose pad buttons are still
-	//      the old defaults (OLD_DEFAULT_PAD) gets the new ones; buttons changed by hand are kept
-	static constexpr int VERSION = 6;   // (3: GPU failures saved by older builds forgotten once)
+	// settings.ini's version (the user's decision, 2026-12-01): raised whenever its structure changes (a key added,
+	// removed, or read another way, or a default changed). A file of another version, or none, isn't read: the
+	// settings go back to their defaults and the file is written again at once. Kept across it, as they're the
+	// player's data and not preferences: online_name, roms_folder and the pad_mapping lines (Set up buttons).
+	//   7: Display > 3D zoom (zoom_3d), the pad's new default buttons (controls.h's DEFAULT_PAD)
+	static constexpr int VERSION = 7;
 	int version = VERSION;
-	bool upgraded = false;   // (an upgrade made as it was read: saved at once)
-	bool vs_rounds_to_3 = true;   // (version 5's, for the boot: the game's settings aren't read yet; no settings.ini: on)
+	bool upgraded = false;   // (reset as it was read: saved at once)
+	bool vs_rounds_to_3 = true;   // (for the boot, the game's settings not read yet: settings.ini reset or none, Rounds to win (vs player) 2 to 3)
 	// the 3D's renderer (Display > 3D renderer): 0 the CPU, 1 the GPU, 2 Auto (whichever is faster
 	// here); the GPU's quality (0 exact, 1 fast); and Auto's choices so far on this machine, by
 	// scale and antialiasing ("3x1:g 2x1:c": a start there starts on that one, then checks it)
@@ -995,6 +985,19 @@ struct settings
 				else kv[key] = val;
 			}
 		fclose(f);
+		{   // another version's (or none said): the defaults, but for the player's own data
+			auto it = kv.find("settings_version");
+			const int file_version = it == kv.end() ? 0 : atoi(it->second.c_str());
+			if (file_version != VERSION) {
+				std::map<std::string, std::string> kept;
+				for (const char *k : { "online_name", "roms_folder" })
+					if (auto k_it = kv.find(k); k_it != kv.end()) kept.insert(*k_it);
+				kv.swap(kept);
+				upgraded = true;
+				fprintf(stderr, "settings: settings.ini of version %d, this build's is %d: back to the defaults (the online name, the ROMs folder and the pads set up kept)\n", file_version, VERSION);
+			}
+			vs_rounds_to_3 = file_version != VERSION;
+		}
 		auto num = [&](const char *k, int &v, int lo, int hi) {
 			auto it = kv.find(k);
 			if (it != kv.end()) v = std::clamp(atoi(it->second.c_str()), lo, hi);
@@ -1020,16 +1023,6 @@ struct settings
 		num("volume", volume, 0, 100);
 		num("antialiasing", aa, 0, 3);   // 1 off, 0 Low (the 3D's edges smoothed: older builds read 0 as off), 2 and 3 drawn larger
 		num("music_volume", music, 0, 100);
-		version = 0;
-		num("settings_version", version, 0, 1000);
-		const int file_version = version;   // (what the file said: the upgrades below look at it)
-		if (version < 2 && music == 20) {
-			music = 50; upgraded = true;
-			fprintf(stderr, "settings: the music volume 20 (the old default) moved to 50, the new one\n");
-		}
-		vs_rounds_to_3 = version < 5;
-		if (vs_rounds_to_3) upgraded = true;
-		version = VERSION;
 		num("effects_volume", effects, 0, 100);
 		num("screen_filter", filter, 0, 2);
 		num("crt_colours", crt_colours, 0, crt::N_PRESETS - 1);
@@ -1046,12 +1039,6 @@ struct settings
 		num("graphics", graphics, 0, 1);
 		if (auto it = kv.find("auto_3d"); it != kv.end()) auto3d = it->second;
 		if (auto it = kv.find("gpu_3d_failed"); it != kv.end()) gpu3d_failed = it->second;
-		// (older builds saved a driver as failed for any GPU error in play, a suspend or a reset: every
-		// later start on the CPU. Forgotten once, each driver tried again from this build on)
-		if (file_version < 3 && (!gpu3d_failed.empty() || !auto3d.empty())) {
-			if (!gpu3d_failed.empty()) fprintf(stderr, "settings: the GPU drivers saved as failed (%s) tried again (an older build saved one failure in play for good)\n", gpu3d_failed.c_str());
-			gpu3d_failed.clear(); auto3d.clear(); upgraded = true;
-		}
 		// (and what another build learnt (another version or commit): forgotten, so each new build tries the
 		// GPU again, a driver updated since or a fix here. Remembered for ever, one bad start or one slow measure kept a
 		// Windows player's 3D on the CPU at every start after, its cost growing with the scale: slow above 1x)
@@ -1084,15 +1071,6 @@ struct settings
 		flag("fullscreen", fullscreen);
 		flag("fullscreen_window", fs_window);
 		flag("fullscreen_exclusive", fs_exclusive);
-#if defined(__ANDROID__)
-		// (a phone's screen is the window: a file from before this version has the old default, 0,
-		//  which the player couldn't have chosen — the menu opens for the first time in this one.
-		//  Display > Fullscreen, and then a file of this version, turn it off for good.)
-		if (file_version < 3 && !fullscreen) {
-			fullscreen = true; upgraded = true;
-			fprintf(stderr, "settings: fullscreen on (a phone's screen is the window)\n");
-		}
-#endif
 		flag("frame_timings", timings);
 		flag("log", log);
 		if (auto it = kv.find("language"); it != kv.end()) {   // (one this build doesn't know: auto)
@@ -1116,23 +1094,7 @@ struct settings
 		flag("window_maximised", window_max);
 		if (window_w < 64 || window_h < 48) window_w = window_h = 0;
 		flag("smooth_motion", smooth);
-		for (int p = 0; p < 2; p++) {
-			ctl[p].load(kv, p);
-			if (file_version < 6 && std::equal(ctl[p].pad, ctl[p].pad + C_COUNT, OLD_DEFAULT_PAD)) {
-				std::copy(DEFAULT_PAD, DEFAULT_PAD + C_COUNT, ctl[p].pad);
-				upgraded = true;
-				fprintf(stderr, "settings: player %d's pad buttons (the old defaults) moved to the new ones\n", p + 1);
-			}
-		}
-		// settings from before the Menu button: Arcade mode's View tapped was a coin. It stays one
-		// (as Coin, so the menu is L3 + R3, the touchpad, View + Start or Esc), so a cabinet's coin
-		// button keeps working after the update
-		if (arcade && !kv.count("p1_pad_menu"))
-			for (auto &c : ctl)
-				if (c.pad[C_COIN] == PAD_NONE && c.pad[C_MENU] == SDL_GAMEPAD_BUTTON_BACK) {
-					c.pad[C_COIN] = SDL_GAMEPAD_BUTTON_BACK;
-					c.pad[C_MENU] = PAD_NONE;
-				}
+		for (int p = 0; p < 2; p++) ctl[p].load(kv, p);
 	}
 
 	// False if it couldn't be written (the caller keeps it to save again; said once in the log)
@@ -1480,7 +1442,7 @@ int main(int argc, char **argv)
 		tr::set(tr::resolve(c));
 		fprintf(stderr, "the menus' language: %s (Game > Language: %s)\n", tr::code(tr::current()), cfg.language.c_str());
 	}
-	if (cfg.upgraded) cfg.save(settings_path);   // (once: a 20 chosen later is the player's)
+	if (cfg.upgraded) cfg.save(settings_path);   // (reset: written at once, of this version)
 	if (arg_scale) cfg.scale = arg_scale;
 	if (arg_aspect >= 0) cfg.aspect = arg_aspect;
 	if (arg_full >= 0) cfg.fullscreen = arg_full;
@@ -1647,8 +1609,8 @@ int main(int argc, char **argv)
 			// player's choice after that kept
 			m.set_assignment(model2a::game_assignment::match_vs, 3);
 		}
-		// (settings.ini from before version 5, or none: a 2, the old default, to 3 once, as a new player's; settings.ini
-		// written, so a 2 chosen after stays)
+		// (settings.ini reset, or none: a 2, the old default, to 3 once, as a new player's; settings.ini written, so a 2
+		// chosen after stays)
 		if (cfg.vs_rounds_to_3) {
 			cfg.vs_rounds_to_3 = false;
 			cfg_dirty = true;
