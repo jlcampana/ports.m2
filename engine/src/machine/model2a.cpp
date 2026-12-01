@@ -1222,6 +1222,8 @@ void model2a::timer_fired(int id)
 		// if 60 Hz mode or frame number is even, trigger geometrizer to start new frame
 		if ((m_videocontrol & 1) == 0 || (m_framenum & 1) == 0) {
 			m_video->m_geo_frame = m_frame_number;   // (smooth motion's)
+			const float zoom = m_zoom.load(std::memory_order_relaxed);
+			m_video->set_zoom(zoom != 1.0f && (!game::get().wide_2d || game::get().wide_2d(*this)) ? zoom : 1.0f);
 			m_video->geo_parse();
 		}
 		const u32 line = 1 << 0;

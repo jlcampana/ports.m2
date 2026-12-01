@@ -99,6 +99,15 @@
   the Deck's own (its name, or Valve's 28de:1205) last, so a pad plugged into a Deck is player 1's.
   Not tried on a Deck yet.
 
+- **Display > 3D zoom** (the user's request, mejoras.md: the fighters small on a wide screen): Off,
+  110-140% (`zoom_3d` in settings.ini). Only the 3D, and only the full-screen 3D window's polygons
+  (the select's small windows aren't), only where the game has a stage (`wide_2d`'s say, or always
+  without it). Applied in `model2_3d_project`, as each picture's polygons are projected: after the
+  clipping and the polygon count the game reads (`polygon_count_r`), so the game runs the same with
+  any zoom (online too). Each list takes it as it's set up (`raster_state::zoom`). Checked in Last
+  Bronx and Fighting Vipers (the same timer at the same frame as without it). Texts: English and
+  Spanish (the rest fall back to English).
+
 ### Next
 
 1. Sonic: the drift against MAME; the controls page says Guard for Barrier.

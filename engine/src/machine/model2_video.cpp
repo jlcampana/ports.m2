@@ -836,6 +836,7 @@ void model2_video::model2_3d_process_polygon(raster_state *raster, u32 attr)
 
 			/* set the window */
 			poly->window = raster->cur_window;
+			poly->zoom = raster->zoom != 1.0f && raster->viewport[2] - raster->viewport[0] >= 495 && std::abs(raster->viewport[3] - raster->viewport[1]) >= 383 ? raster->zoom : 1.0f;
 
 			poly->num_vertices = clipped_verts;
 
@@ -1269,11 +1270,14 @@ void model2_video::vertical_sync_w(u16 data)
 /* 3D Rasterizer projection: projects a polygon into screen coordinates */
 inline void model2_video::model2_3d_project(polygon *poly)
 {
+	// (Display > 3D zoom: only the full-screen window's, the picture about its centre; what goes past the viewport is
+	// cut by it as it's drawn)
+	const float k = poly->zoom;
 	for (int i = 0; i < poly->num_vertices; i++)
 	{
 		/* project the vertices */
-		poly->v[i].x = m_crtc_xoffset + m_ext + poly->center[0] + (poly->v[i].x / (poly->v[i].pz + std::numeric_limits<float>::min()));
-		poly->v[i].y = ((384 - poly->center[1])+m_crtc_yoffset) - (poly->v[i].y / (poly->v[i].pz + std::numeric_limits<float>::min()));
+		poly->v[i].x = m_crtc_xoffset + m_ext + poly->center[0] + k * (poly->v[i].x / (poly->v[i].pz + std::numeric_limits<float>::min()));
+		poly->v[i].y = ((384 - poly->center[1])+m_crtc_yoffset) - k * (poly->v[i].y / (poly->v[i].pz + std::numeric_limits<float>::min()));
 	}
 }
 
@@ -3182,6 +3186,7 @@ void model2_video::geo_run(u32 *buffer, u32 start, geo_state *geo, raster_state 
 
 	// reset raster frame variables
 	render_frame_start(raster);
+	raster->zoom = m_zoom;
 	m_build_run = -1;
 	m_build_obj.side = -1;
 	raster->build_tint = 0;

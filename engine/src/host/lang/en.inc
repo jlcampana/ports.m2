@@ -77,6 +77,8 @@ T(D_SHAPE_HELP, "Fit the window fills any screen shape. The other shapes add bla
 T(D_SHAPE_FIT, "Fit the window")
 T(D_BG_FILTER, "Background filter")
 T(D_BG_FILTER_HELP, "Smooth softens the stage backgrounds so they don't look blocky when enlarged. Off keeps their original pixels. Only matters above 1x. The scores and text stay sharp.")
+T(D_ZOOM, "3D zoom")
+T(D_ZOOM_HELP, "Enlarges the fighters and the stage's 3D about the middle of the picture, for when they look small on a wide screen. The scores, text and painted backgrounds stay as they are.")
 T(D_SMOOTH, "Smooth")
 T(D_SMOOTH_MOTION, "Smooth motion")
 T(D_SMOOTH_MOTION_HELP, "On: a picture for each refresh of your screen (up to 120 a second), placed between the arcade's 57.5 frames a second, a frame behind them. Off: only the arcade's own frames, as on the cabinet (uneven on most screens).")

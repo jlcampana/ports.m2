@@ -147,6 +147,11 @@ public:
 	// sync's delay changed gradually (the 3D a little slower or faster for a moment) instead of a
 	// frame at a time (a picture held, or one skipped).
 	void set_shift(float frames) { m_shift = std::clamp(frames, 0.0f, 1.0f); }
+	// Display > 3D zoom: the full-screen 3D window's picture enlarged about its centre (1: off). Taken by each list as
+	// it's set up (raster_state::zoom) and used only as its polygons are projected for a picture: after the clipping and
+	// the polygon count the game reads, so the game runs the same whatever it is
+	void set_zoom(float z) { m_zoom = z; }
+	float m_zoom = 1.0f;
 	float delay_exact() const { return float(m_delay) + m_shift; }
 	// Deferred drawing (for a host that shows only some frames): a frame's polygons are still set
 	// up when MAME draws them, but drawn into their picture only when it's shown (layer()), or
@@ -576,6 +581,7 @@ struct model2_video::polygon
 	int16_t         viewport[4] = { 0, 0, 0, 0 };
 	int16_t         center[2] = { 0, 0 };
 	u8              window = 0;
+	float           zoom = 1.0f;                    // (Display > 3D zoom: this one's, 1 outside the full-screen window)
 	u8              build = 0;      // (the random fighters' build: 2 white, 3 grey, as build_tint)
 	int16_t         hue = -1;       // (a random fighter's head: its hair's hue in 1/1000ths, hair_colour; -1 as ever)
 };
@@ -614,6 +620,7 @@ struct model2_video::raster_state
 	}
 
 //  u32             mode = 0;                       // bit 0 = Test Mode, bit 2 = Switch 60Hz(1)/30Hz(0) operation
+	float           zoom = 1.0f;                    // (Display > 3D zoom, as the list was set up: model2_3d_project)
 	u16 *           texture_rom = nullptr;          // Texture ROM pointer
 	u32             texture_rom_mask = 0;           // Texture ROM mask
 	int16_t         viewport[4] = { 0, 0, 0, 0 };   // View port (startx,starty,endx,endy)

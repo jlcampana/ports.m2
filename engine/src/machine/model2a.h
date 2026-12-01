@@ -29,6 +29,7 @@
 #include "../../third_party/mame/m68000/m68000.h"
 #include "hud_names.h"
 #include <array>
+#include <atomic>
 #include <functional>
 #include <deque>
 #include <map>
@@ -356,6 +357,9 @@ public:
 	// The stage backdrop above 1x: softened and smoothly enlarged, or its pixels as blocks (the
 	// arcade's, enlarged). Only in a fight (wide_frame()); the rest of the 2D stays sharp.
 	void set_backdrop_filter(bool smooth) { m_backdrop_smooth = smooth; }
+	// Display > 3D zoom (1: off): the full-screen 3D enlarged, where the game has a stage (game::info::wide_2d's say,
+	// or always without it). Each frame's list takes it as it's parsed (model2_video::set_zoom)
+	void set_zoom(float z) { m_zoom.store(z, std::memory_order_relaxed); }
 	// Display > HUD Off: in a fight (game_mode() 9) the 2D over the 3D of tile maps 0 and 1, the HUD's (the energy bars,
 	// the timer, the names, the rounds won, the round calls' text), isn't drawn, nor the names put in it; the backdrop's
 	// maps (2, 3) are, their tiles over the 3D too. The picture only: what's drawn never reaches the board's state
@@ -673,6 +677,7 @@ private:
 	float m_volume[2] = { 1, 1 };
 	float m_level = 1, m_limit = 1;   // set_level's gain; the limiter's gain now
 	bool m_backdrop_smooth = false;
+	std::atomic<float> m_zoom{ 1.0f };   // (Display > 3D zoom: set_zoom)
 	std::vector<u32> m_bd_soft, m_bd_wide;   // the backdrop filter: the backdrop softened, then enlarged across
 	void backdrop_smooth(int w, bool enlarge);
 	std::vector<u32> m_bd_pad, m_side_px;    // render_parts': the backdrop padded; a 4:3 screen's sides

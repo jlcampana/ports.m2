@@ -916,6 +916,7 @@ struct settings
 	int infinite_energy = 0;        // bit 0 player 1, bit 1 player 2
 	bool one_hit_ko = false, no_time_limit = false;
 	int ring_cheat = 0;             // 0 the game's (Arcade settings' Ring size), 1 tiny (650), 2 huge (5000: no ring outs)
+	int zoom3d = 0;                 // Display > 3D zoom: 0 off, n the 3D at 100 + 10n % (ZOOM_STEPS)
 	int jacky_bird = 0;             // Jacky's stage's bird: 0 the arcade's code (both players), 1 one player's, 2 always
 	bool debug_mode = false;        // Arcade settings: Debug mode, the arcade's own (model2a::set_debug_mode), offline only
 	// settings.ini's version: 2 from v0.1.2 (none before), 3 from the GPU's failures forgotten once
@@ -1100,6 +1101,7 @@ struct settings
 		}
 		flag("arcade_mode", arcade);
 		flag("background_filter", smooth_bg);
+		num("zoom_3d", zoom3d, 0, 4);
 		flag("show_fps", show_fps);
 		flag("hud", hud);
 		flag("saturn_intro", saturn_intro);
@@ -1147,7 +1149,7 @@ struct settings
 			return false;
 		}
 		fprintf(f, "# %s settings (the in-game menu writes these)\n", G.title);
-		fprintf(f, "settings_version = %d\n", version);
+		fprintf(f, "settings_version = %d\nzoom_3d = %d\n", version, zoom3d);
 		fprintf(f, "scale = %d\npicture_shape = %d\nfullscreen = %d\nframe_timings = %d\nvolume = %d\narcade_mode = %d\n"
 				"background_filter = %d\nmusic_volume = %d\neffects_volume = %d\nantialiasing = %d\nshow_fps = %d\nscreen_filter = %d\nring_size = %d\nsmooth_motion = %d\npipelined_at = %d\narcade_coins = %d\nvsync = %d\nframes_in_flight = %d\n", scale, aspect,
 				int(fullscreen), int(timings), volume, int(arcade), int(smooth_bg), music, effects, aa, int(show_fps), filter, ring, int(smooth), pipelined_at, arcade_coin, vsync, frames_in_flight);
@@ -1551,6 +1553,7 @@ int main(int argc, char **argv)
 	m.set_volumes(cfg.music / 100.0f, cfg.effects / 100.0f);
 	m.set_level(LEVEL * cfg.volume / 100.0f);
 	m.set_backdrop_filter(cfg.smooth_bg);
+	m.set_zoom(1.0f + 0.1f * float(cfg.zoom3d));
 	m.set_hud_hidden(!cfg.hud);   // (Display > HUD: drawing only)
 	m.set_smooth(true);   // the lists kept: smooth motion's pictures (cfg.smooth), and any picture drawn again (redraw)
 
@@ -3586,6 +3589,12 @@ int main(int argc, char **argv)
 				cfg.smooth_bg = !cfg.smooth_bg; cfg_dirty = true;
 				m.set_backdrop_filter(cfg.smooth_bg);
 				redraw_shown();
+			} });
+		p.items.push_back({ tr::D_ZOOM, tr::D_ZOOM_HELP,
+			[&] { return cfg.zoom3d ? std::to_string(100 + 10 * cfg.zoom3d) + "%" : std::string(tr::OFF); },
+			[&](int d) {
+				cfg.zoom3d = wrap(cfg.zoom3d + d, 5); cfg_dirty = true;
+				m.set_zoom(1.0f + 0.1f * float(cfg.zoom3d));   // (the next frame's list on: a paused picture stays as it was)
 			} });
 		p.items.push_back({ tr::D_SMOOTH_MOTION, tr::D_SMOOTH_MOTION_HELP,
 			[&] { return on_off(cfg.smooth); },

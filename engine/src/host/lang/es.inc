@@ -72,6 +72,8 @@ T(D_SHAPE_HELP, "Ajustar a la ventana llena cualquier forma de pantalla. Las dem
 T(D_SHAPE_FIT, "Ajustar a la ventana")
 T(D_BG_FILTER, "Filtro de fondo")
 T(D_BG_FILTER_HELP, "Suave suaviza los fondos para que no se vean pixelados al ampliarlos. No mantiene sus píxeles originales. Solo importa por encima de 1x. Los marcadores y el texto se ven nítidos igual.")
+T(D_ZOOM, "Zoom 3D")
+T(D_ZOOM_HELP, "Amplía los luchadores y el 3D del escenario desde el centro de la imagen, por si se ven pequeños en una pantalla ancha. Los marcadores, el texto y los fondos pintados no cambian.")
 T(D_SMOOTH, "Suave")
 T(D_SMOOTH_MOTION, "Movimiento suave")
 T(D_SMOOTH_MOTION_HELP, "Sí: una imagen por cada refresco de tu pantalla (hasta 120 por segundo), entre los 57,5 frames por segundo del arcade, un frame por detrás. No: solo los frames del arcade, como en la máquina (irregular en casi todas las pantallas).")
