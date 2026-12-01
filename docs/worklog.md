@@ -140,6 +140,12 @@
 
 ### Next
 
+- (2026-12-01, pending) Virtual-On: the Controls page (its pad layout is fixed: say so), its Deck
+  package again; Last Bronx's Deck package again; push. Start on the user's own Xbox pad (045e:0b4e,
+  SDL's generic mapping, sticks at -32768 at rest): the padtest in the scratchpad, last.
+- (pending) Menu render modes (the user's): a plain training stage (DOA6's tutorial room), wireframe,
+  untextured, textured unlit (Model 2's shading is already flat per polygon: to agree with the user).
+
 - **Virtual On** (`von`, Model 2B like Last Bronx; plays against the CPU in MAME 0.289): `games/virtualon`.
   Twin sticks on a pad's two sticks (each stick one lever, its shot and turbo on the triggers or
   shoulders). The arcade's versus is two linked boards ("Twin"): later, maybe through online play.
