@@ -55,10 +55,14 @@ a cada pieza.
 | Dead or Alive | `games/doa` | `doa-v*` | 37548 | `doa.zip` (Model 2B, Rev. C) |
 | Last Bronx | `games/lastbronx` | `lastbronx-v*` | 5245248 | `lastbrnx.zip` |
 
-ROMs: `/run/media/pandi/Roms/isos.ports/model2/` (Last Bronx: `.../lastbrox/`). MAME 0.289 con sets
-completos en `/run/media/pandi/Roms/fullsets/mame/MAME 0.289 ROMs (non-merged)/` (`engine/tools/mame_snap.sh`,
-`GAME=sfight`...). Referencias (no versionadas): `~/Projects/ports.lastbronx/ref/` (vf2-recomp,
-vf3-recomp, Keisho, driver model2 de MAME) y `ref/mame/` (compresor 315-5838).
+ROMs: `/run/media/pandi/Roms/isos.ports/model2/` (Last Bronx: `/run/media/pandi/Roms/isos.ports/lastbrox/`).
+MAME 0.289 con sets completos en `/run/media/pandi/Roms/fullsets/mame/MAME 0.289 ROMs (non-merged)/`
+(`engine/tools/mame_snap.sh`, `GAME=sfight`...). Referencias (no versionadas) en `ref/`: `ref/mame/`
+(compresor 315-5838) y `ref/daytona-arcade-recomp` (recompilación del TGP, ver `docs/references.md`). Las de
+`~/Projects/ports.lastbronx/ref/` (vf2-recomp, vf3-recomp, Keisho) se perdieron al borrar esa carpeta; el
+driver de MAME se baja de GitHub (`src/mame/sega/model2*.cpp`).
+- Ejecutar los juegos desde `games/<juego>` (`build/bin/<exe>`): no hay `build/` en la raíz del repo (había un
+  binario viejo de antes del monorepo que daba los fallos ya arreglados).
 
 ## Estado (2026-11-28)
 
@@ -66,7 +70,5 @@ Los cuatro juegos funcionan y tienen release en el monorepo (pre-release, sin pr
 real): sonicfighters-v0.3.0, fvipers-v0.3.0, doa-v0.2.0, lastbronx-v0.2.0. Pendiente:
 `docs/worklog.md` (Next).
 
-Las carpetas antiguas `~/Projects/ports.sonicfighters`, `ports.fightingvipers`, `ports.doa` y
-`ports.lastbronx` son clones de los repos archivados: ya no se trabaja en ellas (todo aquí). De
-`ports.lastbronx` solo siguen sirviendo `ref/` (referencias) y su `local/` (los paquetes con ROM para la
-Deck, sustituido por `engine/tools/deck/sdp-package.sh`).
+Las carpetas antiguas `~/Projects/ports.sonicfighters`, `ports.fightingvipers` y `ports.doa` son clones de
+los repos archivados: ya no se trabaja en ellas (todo aquí). `ports.lastbronx` ya no existe. 

@@ -116,6 +116,13 @@
 
 ### Next
 
+- **Virtual On** (`von`, Model 2B like Last Bronx; plays against the CPU in MAME 0.289): `games/virtualon`.
+  Twin sticks on a pad's two sticks (each stick one lever, its shot and turbo on the triggers or
+  shoulders). The arcade's versus is two linked boards ("Twin"): later, maybe through online play.
+- **HUD at the screen edges** (from Daytona's recomp, `docs/references.md`): in a wide fight, each
+  player's energy bar, name and rounds at their side, the bars stretched (ends kept, middle
+  stretched), the timer centred; a per-game description of the zones in `game::info`.
+
 1. Sonic: the drift against MAME; the controls page says Guard for Barrier.
 3. FV: the select's widescreen sides repeat bits of the grid.
 - **Bug (Sonic v0.1.0, reported by the user): no round time, rounds over at once.** `settings_from`
