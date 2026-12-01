@@ -20,8 +20,14 @@
 - Tests: the PC's own Xbox pad (`045e:0b4e`) takes player 1 before a virtual one:
   `SDL_GAMECONTROLLER_IGNORE_DEVICES=0x045e/0x0b4e`. `VF2_PAD_KEYS` counts pads from 1.
 
+- **The recompiler's map** (`src/map.cpp`): coverage from three random games of 30,000 frames
+  (`m2_script.py vs`: both levers at random), `m2dis analiza -p -b -c f6b40` (the code ends at
+  0xf6b34, data after it): 2,895 functions, 162,603 instructions, 13 indirect jumps left to the
+  interpreter. Checked: `m2run --frames-log` natively and with `--interp`, 30,001 frames identical.
+  In a fight a frame runs in ~5 ms and draws in ~2 ms at 2x on the i5-6500 (Last Bronx: ~2.8 ms).
+- `unmapped accesses: w01400000`: the game writes there (~1 a frame); MAME doesn't map it either.
+
 ### Next
 
-- The recompiler's map (coverage from random games, `m2_script.py vs`).
 - "GO AGAINST OTHER PLAYER!" in the attract (the link's): an Extras option to hide it?
 - Versus between two players: two boards linked, maybe through online play.
