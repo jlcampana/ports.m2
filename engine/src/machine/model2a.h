@@ -357,6 +357,8 @@ public:
 	// The stage backdrop above 1x: softened and smoothly enlarged, or its pixels as blocks (the
 	// arcade's, enlarged). Only in a fight (wide_frame()); the rest of the 2D stays sharp.
 	void set_backdrop_filter(bool smooth) { m_backdrop_smooth = smooth; }
+	// Display > HUD at the edges: in a wide fight, the game's HUD pieces (game::info::hud_zones) at the picture's sides
+	void set_hud_edges(bool on) { m_hud_edges = on; }
 	// Display > 3D zoom (1: off): the full-screen 3D enlarged, where the game has a stage (game::info::wide_2d's say,
 	// or always without it). Each frame's list takes it as it's parsed (model2_video::set_zoom)
 	void set_zoom(float z) { m_zoom.store(z, std::memory_order_relaxed); }
@@ -677,6 +679,8 @@ private:
 	float m_volume[2] = { 1, 1 };
 	float m_level = 1, m_limit = 1;   // set_level's gain; the limiter's gain now
 	bool m_backdrop_smooth = false;
+	bool m_hud_edges = true;   // (Display > HUD at the edges: set_hud_edges)
+	void hud_to_edges(bitmap_rgb32 &b, int e);
 	std::atomic<float> m_zoom{ 1.0f };   // (Display > 3D zoom: set_zoom)
 	std::vector<u32> m_bd_soft, m_bd_wide;   // the backdrop filter: the backdrop softened, then enlarged across
 	void backdrop_smooth(int w, bool enlarge);

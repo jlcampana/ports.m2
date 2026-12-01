@@ -30,6 +30,13 @@ enum load_kind { WORD32, WORDSWAP, BYTE32 };
 struct rom { const char *name; uint32_t crc; region_id region; uint32_t offset; load_kind kind; };
 // ROM_COPY(region, from, to, size), aplicado después de cargar
 struct rom_copy { region_id region; uint32_t from, to, size; };
+// Pantalla ancha, Display > HUD at the edges: una pieza del HUD (sus píxeles de las capas 2D, en coordenadas del arcade,
+// x0..x1 e y0..y1 sin incluir los finales) llevada al borde de la imagen ancha. left/right: movida entera lo que se
+// ensancha cada lado; stretch_left/right (una barra de energía): su extremo exterior (cap_out píxeles) al borde, el
+// interior (cap_in) donde estaba y lo de en medio estirado entre los dos (la vida sigue siendo proporcional).
+enum class hud_move : uint8_t { left, right, stretch_left, stretch_right };
+struct hud_zone { int16_t x0, y0, x1, y1; hud_move how; int16_t cap_out = 0, cap_in = 0; };
+
 // Una versión del programa del i960 (las ROMs que cambian entre versiones; el resto es común)
 struct program { const char *label; const rom *roms; int n_roms; };
 
@@ -110,7 +117,10 @@ struct info
 	// para el panorama de un combate, mal para una pantalla fija como la selección). nullptr: siempre que el frame
 	// sea ancho.
 	bool (*wide_2d)(model2a &m) = nullptr;
-	bool wide_mirror = false;   // pantalla ancha: los lados del fondo en espejo desde el borde (sin panorama: el mapa daba un corte)
+	bool wide_mirror = false;
+	// las piezas del HUD que van a los bordes en un combate ancho (Display > HUD at the edges), cuando wide_2d dice que
+	// hay escenario
+	const hud_zone *hud_zones = nullptr; int n_hud_zones = 0;   // pantalla ancha: los lados del fondo en espejo desde el borde (sin panorama: el mapa daba un corte)
 	// Arreglos de la RAM con batería guardada al cargarla (p. ej. lo que estropeó una versión anterior); true si cambió
 	bool (*fix_backup)(uint8_t *backup, size_t size) = nullptr;
 };

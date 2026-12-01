@@ -2453,6 +2453,53 @@ void model2a::draw_picture(u32 *out, size_t stride, bool polygons, bool async, f
 	if (x0) sides_into(out, stride);
 }
 
+// Display > HUD at the edges: each of the game's HUD pieces (game::info::hud_zones) taken out of the layer and put
+// back at the side, `e` pixels further out (the arcade's column 0 is the bitmap's e); a bar stretched: its outer end
+// moved, its inner end kept, the middle between them enlarged (nearest pixel, at the arcade's resolution)
+void model2a::hud_to_edges(bitmap_rgb32 &b, int e)
+{
+	const game::info &g = game::get();
+	const int w = WIDTH + 2 * e;
+	std::vector<u32> row;
+	for (int z = 0; z < g.n_hud_zones; z++) {
+		const game::hud_zone &h = g.hud_zones[z];
+		const int x0 = std::clamp<int>(h.x0, 0, WIDTH), x1 = std::clamp<int>(h.x1, x0, WIDTH), n = x1 - x0;
+		if (!n) continue;
+		row.resize(size_t(n));
+		for (int y = std::max<int>(h.y0, 0); y < std::min<int>(h.y1, HEIGHT); y++) {
+			u32 *r = &b.pix(y);
+			bool any = false;
+			for (int i = 0; i < n; i++) { row[size_t(i)] = r[e + x0 + i]; any |= row[size_t(i)] != 0; r[e + x0 + i] = 0; }
+			if (!any) continue;
+			auto put = [&](int x, u32 c) { if (c && x >= 0 && x < w) r[x] = c; };   // (x in the bitmap)
+			switch (h.how) {
+			case game::hud_move::left: for (int i = 0; i < n; i++) put(x0 + i, row[size_t(i)]); break;
+			case game::hud_move::right: for (int i = 0; i < n; i++) put(2 * e + x0 + i, row[size_t(i)]); break;
+			case game::hud_move::stretch_left:
+			case game::hud_move::stretch_right: {
+				const bool left = h.how == game::hud_move::stretch_left;
+				const int out = std::clamp<int>(h.cap_out, 0, n), in = std::clamp<int>(h.cap_in, 0, n - out), mid = n - out - in;
+				const int d0 = left ? x0 : e + x0;   // (the stretched piece's first column in the bitmap: n + e wide)
+				const int lcap = left ? out : in, rcap = left ? in : out;
+				for (int d = 0; d < n + e; d++) {
+					int i;   // (the source column)
+					if (d < lcap) i = d;
+					else if (d >= n + e - rcap) i = d - e;
+					else {
+						// (the nearest source column of the same parity: the game's half-transparent checks, a bar's lost
+						//  part, stay checks instead of doubled columns; a plain colour is the same either way)
+						i = mid > 0 ? lcap + int(int64_t(d - lcap) * mid / (mid + e)) : lcap;
+						if (((i - lcap) ^ (d - lcap)) & 1) i += i + 1 < lcap + mid ? 1 : -1;
+					}
+					put(d0 + d, row[size_t(std::clamp(i, 0, n - 1))]);
+				}
+				break;
+			}
+			}
+		}
+	}
+}
+
 // The 2D at the arcade's resolution: m_sys24, the backdrop (maps 2 and 3, opaque); m_sys24_mid,
 // the layers over it under the 3D; m_sys24_top, the layers over the 3D. With the background
 // filter the backdrop softened too; for render_parts the backdrop padded.
@@ -2504,6 +2551,10 @@ void model2a::draw_2d(bool polygons, bool parts)
 				for (auto &a : m_hud_flag_at) a[0] = a[1] = -1;
 		} else
 			for (auto &a : m_hud_flag_at) a[0] = a[1] = -1;
+	}
+	if (wide && !fc && !hud_off && m_hud_edges && e > 0 && game::get().n_hud_zones) {   // Display > HUD at the edges
+		hud_to_edges(m_sys24_top, e);
+		hud_to_edges(m_sys24_mid, e);
 	}
 	const bool smooth = m_backdrop_smooth && s > 1 && wide && !(polygons && m_video->shows_framebuffer());
 	if (smooth) backdrop_smooth(w, !parts);

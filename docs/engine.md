@@ -38,6 +38,8 @@ Its versions are tags `<GAME_TAG>-vX.Y.Z`; the builds take the latest one (witho
   `player_input`) or the ROM in memory (`rom32/set_rom32/set_data8`, then `rom_code_changed` so the
   recompiler redoes what changed). `engine/src/game/portrait.h` draws a portrait of our own (the "?")
   in a char block the game leaves free.
+- `hud_zones` (Display > HUD at the edges: in a wide fight, the HUD's pieces taken to the picture's
+  sides, a bar stretched with its ends kept; Last Bronx),
 - `wide_2d` (when the tile layers carry on to the sides of a wide frame), `guard_name` (the guard
   button's name on the controls page), `fix_backup` (repairs a saved backup), `has_intro` /
   `intro_caption` (a player's intro video, Last Bronx).

@@ -114,14 +114,22 @@
   roms_folder, the pad_mapping lines. The step-by-step upgrades (music 20 to 50, the GPU failures,
   the phone's fullscreen, the old pad buttons, Arcade mode's coin on View) are gone.
 
+- **Display > HUD at the edges** (`hud_edges`, on by default; settings.ini version 8), from
+  Daytona's recomp's idea (`docs/references.md`): in a wide fight (`wide_2d`), each piece of the
+  HUD in `game::info::hud_zones` is taken out of the 2D layers over and under the 3D and put back
+  `e` pixels out (`model2a::hud_to_edges`, after the layers are drawn, at the arcade's resolution).
+  A bar is stretched: its outer end (`cap_out`) at the edge, its inner end (`cap_in`) where it was,
+  the middle enlarged, so a bar half gone still shows half. The nearest source column of the same
+  parity: the game's half-transparent checks (a bar's lost part) stay checks. Last Bronx's zones:
+  the two bars, the names, the stage's name and the total time below; the timer and the WINs stay.
+  Checked over a whole game (rounds, PERFECT, YOU LOSE, CONTINUE, GAME OVER, the title: untouched).
+
 ### Next
 
 - **Virtual On** (`von`, Model 2B like Last Bronx; plays against the CPU in MAME 0.289): `games/virtualon`.
   Twin sticks on a pad's two sticks (each stick one lever, its shot and turbo on the triggers or
   shoulders). The arcade's versus is two linked boards ("Twin"): later, maybe through online play.
-- **HUD at the screen edges** (from Daytona's recomp, `docs/references.md`): in a wide fight, each
-  player's energy bar, name and rounds at their side, the bars stretched (ends kept, middle
-  stretched), the timer centred; a per-game description of the zones in `game::info`.
+- HUD at the edges for Sonic, Fighting Vipers and Dead or Alive (their `hud_zones`).
 
 1. Sonic: the drift against MAME; the controls page says Guard for Barrier.
 3. FV: the select's widescreen sides repeat bits of the grid.

@@ -31,6 +31,17 @@ const rom ROMS[] = {
 	{ "mpr-19057.32", 0x64809438, SAMPLES, 0x000000, WORDSWAP },
 	{ "mpr-19058.34", 0xe237c11c, SAMPLES, 0x400000, WORDSWAP },
 };
+// Display > HUD at the edges (píxeles del arcade, medidos en un combate): las barras de energía (y 22-41; la del 1 en
+// x 13-193, su marco exterior 4 px y el interior 2; la del 2 en x 302-482, 2 y 3), los nombres (y 48-62) y las líneas
+// de abajo (el escenario y el tiempo total). Las WIN y el reloj se quedan en el centro.
+const hud_zone HUD[] = {
+	{ 13, 22, 194, 42, hud_move::stretch_left, 4, 2 },
+	{ 302, 22, 483, 42, hud_move::stretch_right, 3, 2 },
+	{ 0, 44, 136, 66, hud_move::left },
+	{ 360, 44, 496, 66, hud_move::right },
+	{ 0, 350, 248, 384, hud_move::left },
+	{ 248, 350, 496, 384, hud_move::right },
+};
 info make()
 {
 	info g{};
@@ -40,7 +51,8 @@ info make()
 	g.programs = PROGRAMS; g.n_programs = 3;
 	g.roms = ROMS; g.n_roms = int(sizeof ROMS / sizeof ROMS[0]);
 	g.geo_mesh = true;
-	g.wide_mirror = true;   // (pantalla ancha: sin panoramas, los lados del fondo en espejo)
+	g.wide_mirror = true;
+	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);   // (pantalla ancha: sin panoramas, los lados del fondo en espejo)
 	g.settings = arcade_settings::eeprom_s32; g.free_play_coin = 26;
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Guard";
 	// la intro de anime de Saturn (el vídeo del jugador, assets/video/intro.mpg; dist/extra/convert-intro.sh) con su
