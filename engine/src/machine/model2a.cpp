@@ -2422,7 +2422,7 @@ void model2a::draw_2d(bool polygons, bool parts)
 			for (int layer = 3; layer >= 2; layer--) {
 				if (fc && m_tiles.can_shift(layer << 1)) { m_tiles.draw_shifted(m_sys24, layer << 1, segas24_tile::DRAW_OPAQUE, wide ? e : 0, pan, m_fc_dx, m_fc_dy); continue; }
 				m_tiles.draw(m_sys24, clip, layer << 1, 0, segas24_tile::DRAW_OPAQUE);
-				if (wide) m_tiles.draw_sides(m_sys24, layer << 1, segas24_tile::DRAW_OPAQUE, e, pan);
+				if (wide) m_tiles.draw_sides(m_sys24, layer << 1, segas24_tile::DRAW_OPAQUE, e, pan, game::get().wide_mirror);
 			}
 		} else if (task == 1) {
 			m_sys24_mid.fill(0, all);
@@ -2433,7 +2433,7 @@ void model2a::draw_2d(bool polygons, bool parts)
 			for (int layer = 3; layer >= (hud_off ? 2 : 0); layer--) {
 				if (fc && m_tiles.can_shift(layer << 1)) { m_tiles.draw_shifted(m_sys24_top, (layer << 1) | 1, 0, wide ? e : 0, pan, m_fc_dx, m_fc_dy); continue; }
 				m_tiles.draw(m_sys24_top, clip, (layer << 1) | 1, 0, 0);
-				if (wide && layer >= 2) m_tiles.draw_sides(m_sys24_top, (layer << 1) | 1, 0, e, pan);
+				if (wide && layer >= 2) m_tiles.draw_sides(m_sys24_top, (layer << 1) | 1, 0, e, pan, game::get().wide_mirror);
 			}
 		}
 	});

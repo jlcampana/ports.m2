@@ -40,6 +40,7 @@ info make()
 	g.programs = PROGRAMS; g.n_programs = 3;
 	g.roms = ROMS; g.n_roms = int(sizeof ROMS / sizeof ROMS[0]);
 	g.geo_mesh = true;
+	g.wide_mirror = true;   // (pantalla ancha: sin panoramas, los lados del fondo en espejo)
 	g.settings = arcade_settings::eeprom_s32; g.free_play_coin = 26;
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Guard";
 	// la intro de anime de Saturn (el vídeo del jugador, assets/video/intro.mpg; dist/extra/convert-intro.sh) con su

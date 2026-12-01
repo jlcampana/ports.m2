@@ -247,7 +247,9 @@ public:
 	// from the panorama, the 8 columns inside each edge: the map's tile column across the edge is
 	// often a frame behind (the game copies it in as it comes into view: at 4:3 a few pixels at
 	// the screen's edge, wider in the middle of the picture).
-	void draw_sides(bitmap_rgb32 &bitmap, int layer, int flags_in, int ext, const panorama *pan)
+	// `mirror` (game::info::wide_mirror): where there's no panorama, the sides are the picture's own columns
+	// mirrored from its edge (the map past the arcade's columns holds whatever the game left there: a cut)
+	void draw_sides(bitmap_rgb32 &bitmap, int layer, int flags_in, int ext, const panorama *pan, bool mirror = false)
 	{
 		constexpr int INNER = 8;
 		const int l = layer >> 1;
@@ -280,6 +282,16 @@ public:
 					const int r = my >> 3;
 					const bool from_pan = pan && m == 2 && r < pan->rows && pan->at[r] >= 0;
 					if (inside && !from_pan) continue;   // (the game's own, as drawn)
+					if (mirror && !from_pan) {   // (x -1 is column 0, x 496 column 495, and so on back and forth)
+						int sx = ((x % 992) + 992) % 992;
+						if (sx >= 496) sx = 991 - sx;
+						int sm = m0;
+						if (hsplit && sx >= hy) sm ^= 1;
+						const size_t at = size_t(my) * 512 + ((x0 + sx) & 511);
+						if (!opaque && flags[sm][at] != want) continue;
+						row[m_ox + x] = m_pens[pix[sm][at] & 0x1fff];
+						continue;
+					}
 					if (from_pan) {
 						const int w = pan->cols * 8;
 						const int at = pan->at[r] + ((x0 - pan->x0[r] + 256) & 511) - 256;

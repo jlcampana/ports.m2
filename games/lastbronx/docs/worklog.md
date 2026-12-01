@@ -274,3 +274,13 @@ Watch's review (2006-07-27). From the arcade:
   matrix and draws the object with them as its texture points; 1C writes them to texture RAM.
   The mesh state lives in `geo_state` (rollback and smooth motion copy it). Checked on the GPU
   and the CPU: Tommy's brightness now follows the animation (65-68), no frame in three.
+
+### Widescreen: the backdrop's sides mirrored (2026-12-01)
+
+- Reported by the user: in 16:9 the bitmap backdrops (the sky) show a cut at the sides. Last Bronx has
+  no panoramas (VF2's format, `find_panorama`), so the sides came from the tile map wrapping at 512:
+  a few columns past the arcade's 496, whatever the game left there.
+- `game::info::wide_mirror` (Last Bronx): where there's no panorama, `draw_sides` takes the sides from
+  the picture's own columns mirrored at its edge (x -1 is column 0, 496 is 495). No cut; on a camera
+  pan the mirrored strip moves the other way. Fighting Vipers and DOA's fights showed no cut: left as
+  they were.

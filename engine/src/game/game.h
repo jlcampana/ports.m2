@@ -98,6 +98,7 @@ struct info
 	// para el panorama de un combate, mal para una pantalla fija como la selección). nullptr: siempre que el frame
 	// sea ancho.
 	bool (*wide_2d)(model2a &m) = nullptr;
+	bool wide_mirror = false;   // pantalla ancha: los lados del fondo en espejo desde el borde (sin panorama: el mapa daba un corte)
 	// Arreglos de la RAM con batería guardada al cargarla (p. ej. lo que estropeó una versión anterior); true si cambió
 	bool (*fix_backup)(uint8_t *backup, size_t size) = nullptr;
 };
