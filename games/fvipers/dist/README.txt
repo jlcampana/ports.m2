@@ -27,9 +27,9 @@ INSTALL (Steam Deck or PC)
 Without installing: put fvipers.zip in roms/ and run ./FightingVipers.sh.
 
 CONTROLS (gamepad)
-  D-pad / stick   move              X  guard    A  punch      B  kick
-  Y   guard + punch               RB punch + kick             LB guard + kick
-  RT  guard + punch + kick        Start  start
+  D-pad / stick   move              X  punch      Y  kick       A  guard
+  B   punch + guard               RB punch + kick             RT kick + guard
+  LB  punch + kick + guard        Start  start
   View (Select)   the menu: display, sound, game, arcade settings, controls, extras and quit
 Keyboard: arrows, Z guard, X punch, C kick, 1 start, Esc the menu.
 Everything can be changed in the menu (Controls).

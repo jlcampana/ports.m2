@@ -27,9 +27,9 @@ INSTALL (Steam Deck or PC)
 Without installing: put sfight.zip in roms/ and run ./SonicTheFighters.sh.
 
 CONTROLS (gamepad)
-  D-pad / stick   move              X  barrier    A  punch      B  kick
-  Y   barrier + punch               RB punch + kick             LB barrier + kick
-  RT  barrier + punch + kick        Start  start
+  D-pad / stick   move              X  punch      Y  kick       A  barrier
+  B   punch + barrier             RB punch + kick             RT kick + barrier
+  LB  punch + kick + barrier      Start  start
   View (Select)   the menu: display, sound, game, arcade settings, controls, extras and quit
 Keyboard: arrows, Z barrier, X punch, C kick, 1 start, Esc the menu.
 Everything can be changed in the menu (Controls).

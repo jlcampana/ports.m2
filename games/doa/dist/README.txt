@@ -27,9 +27,9 @@ INSTALL (Steam Deck or PC)
 Without installing: put doa.zip in roms/ and run ./DeadOrAlive.sh.
 
 CONTROLS (gamepad)
-  D-pad / stick   move              X  hold    A  punch      B  kick
-  Y   hold + punch               RB punch + kick             LB hold + kick
-  RT  hold + punch + kick        Start  start
+  D-pad / stick   move              X  punch      Y  kick       A  hold
+  B   punch + hold                RB punch + kick             RT kick + hold
+  LB  punch + kick + hold         Start  start
   View (Select)   the menu: display, sound, game, arcade settings, controls, extras and quit
 Keyboard: arrows, Z hold, X punch, C kick, 1 start, Esc the menu.
 Everything can be changed in the menu (Controls).

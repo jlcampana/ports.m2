@@ -24,6 +24,21 @@ inline const char *const CONTROL_KEYS[C_COUNT] = {
 // Pad controls: an SDL gamepad button, or one of the triggers.
 enum { PAD_NONE = -1, PAD_LT = 100, PAD_RT = 101 };
 
+// Pad buttons by default (Xbox names): X punch, Y kick, A guard, B punch + guard, RB punch + kick,
+// RT kick + guard, LB the three. Start, and the menu on View tapped; Coin none.
+inline constexpr int DEFAULT_PAD[C_COUNT] = {
+	PAD_NONE, PAD_NONE, PAD_NONE, PAD_NONE,
+	SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH,
+	SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, PAD_RT,
+	SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_START, PAD_NONE, SDL_GAMEPAD_BUTTON_BACK };
+// Those before settings.ini's version 6 (the Saturn's: A guard, B punch, C kick on X, A and B): a
+// player's still all these moves to the new ones (main.cpp), one changed by hand is kept.
+inline constexpr int OLD_DEFAULT_PAD[C_COUNT] = {
+	PAD_NONE, PAD_NONE, PAD_NONE, PAD_NONE,
+	SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST,
+	SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
+	PAD_RT, SDL_GAMEPAD_BUTTON_START, PAD_NONE, SDL_GAMEPAD_BUTTON_BACK };
+
 struct player_controls
 {
 	SDL_Scancode key[C_COUNT];
@@ -44,15 +59,9 @@ struct player_controls
 			SDL_SCANCODE_I, SDL_SCANCODE_K, SDL_SCANCODE_J, SDL_SCANCODE_L,
 			SDL_SCANCODE_B, SDL_SCANCODE_N, SDL_SCANCODE_M,
 			SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_2, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN };
-		// Saturn layout: A guard, B punch, C kick on the west, south and east buttons
-		static const int pad[C_COUNT] = {
-			PAD_NONE, PAD_NONE, PAD_NONE, PAD_NONE,
-			SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST,
-			SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
-			PAD_RT, SDL_GAMEPAD_BUTTON_START, PAD_NONE, SDL_GAMEPAD_BUTTON_BACK };   // (Coin: none; Menu: View tapped)
 		for (int a = 0; a < C_COUNT; a++) {
 			c.key[a] = (player ? k2 : k1)[a];
-			c.pad[a] = pad[a];
+			c.pad[a] = DEFAULT_PAD[a];
 			c.key2[a] = SDL_SCANCODE_UNKNOWN;
 			c.pad2[a] = PAD_NONE;
 		}

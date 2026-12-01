@@ -90,6 +90,15 @@
 - Packages: `dist/extra/` is copied into the package as it is; `install.sh --intro` for games with
   `INTRO=1` in game.conf.
 
+- **New default pad buttons** (the user's choice, mejoras.md): X punch, Y kick, A guard, B punch +
+  guard, RB punch + kick, RT kick + guard, LB the three (`DEFAULT_PAD` in controls.h). settings.ini
+  version 6: a player whose pad buttons are still the old defaults (`OLD_DEFAULT_PAD`, the Saturn's)
+  gets the new ones, buttons changed by hand are kept. "Set up buttons" maps Guard/Punch/Kick to a/x/y
+  and the leftover buttons to B RB RT LB. The packages' README.txt say so.
+- **The Steam Deck's own controls last**: `open_pads` gives the "auto" players the free pads with
+  the Deck's own (its name, or Valve's 28de:1205) last, so a pad plugged into a Deck is player 1's.
+  Not tried on a Deck yet.
+
 ### Next
 
 1. Sonic: the drift against MAME; the controls page says Guard for Barrier.

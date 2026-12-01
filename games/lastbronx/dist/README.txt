@@ -39,9 +39,9 @@ To get it:
 The Deck usually has no ffmpeg: convert it on a PC and copy intro.mpg to assets/video/.
 
 CONTROLS (gamepad)
-  D-pad / stick   move              X  guard      A  punch      B  kick
-  Y   guard + punch                 RB punch + kick             LB guard + kick
-  RT  guard + punch + kick          Start  start
+  D-pad / stick   move              X  punch      Y  kick       A  guard
+  B   punch + guard               RB punch + kick             RT kick + guard
+  LB  punch + kick + guard        Start  start
   View (Select)   the menu: display, sound, game, arcade settings, controls, extras and quit
   View + LB / RB  3D render scale / picture shape
 Keyboard: arrows, Z guard, X punch, C kick, A/S/D/V the combinations, 1 start, Esc the menu.

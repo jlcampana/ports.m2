@@ -931,7 +931,9 @@ struct settings
 	//   5: the same once more, for everyone (2 Nov: online matches always first to 3, the offline setting 3 too): a 2
 	//      kept in the NVRAM by an install whose settings.ini was then deleted had never moved. No settings.ini at all
 	//      moves it too (the NVRAM may be an old one's); a 2 chosen after the move is kept (the file then says 5)
-	static constexpr int VERSION = 5;   // (3: GPU failures saved by older builds forgotten once)
+	//   6: the pad's new default buttons (controls.h's DEFAULT_PAD): a player whose pad buttons are still
+	//      the old defaults (OLD_DEFAULT_PAD) gets the new ones; buttons changed by hand are kept
+	static constexpr int VERSION = 6;   // (3: GPU failures saved by older builds forgotten once)
 	int version = VERSION;
 	bool upgraded = false;   // (an upgrade made as it was read: saved at once)
 	bool vs_rounds_to_3 = true;   // (version 5's, for the boot: the game's settings aren't read yet; no settings.ini: on)
@@ -1112,7 +1114,14 @@ struct settings
 		flag("window_maximised", window_max);
 		if (window_w < 64 || window_h < 48) window_w = window_h = 0;
 		flag("smooth_motion", smooth);
-		for (int p = 0; p < 2; p++) ctl[p].load(kv, p);
+		for (int p = 0; p < 2; p++) {
+			ctl[p].load(kv, p);
+			if (file_version < 6 && std::equal(ctl[p].pad, ctl[p].pad + C_COUNT, OLD_DEFAULT_PAD)) {
+				std::copy(DEFAULT_PAD, DEFAULT_PAD + C_COUNT, ctl[p].pad);
+				upgraded = true;
+				fprintf(stderr, "settings: player %d's pad buttons (the old defaults) moved to the new ones\n", p + 1);
+			}
+		}
 		// settings from before the Menu button: Arcade mode's View tapped was a coin. It stays one
 		// (as Coin, so the menu is L3 + R3, the touchpad, View + Start or Esc), so a cabinet's coin
 		// button keeps working after the update
@@ -2931,6 +2940,17 @@ int main(int argc, char **argv)
 		int n = 0;
 		SDL_JoystickID *ids = SDL_GetGamepads(&n);
 		std::vector<bool> used(n, false);
+		// the free ones in order, a Steam Deck's own controls last: with another pad plugged in (a pad for
+		// player 1 on a docked Deck) that one is player 1's and the Deck's player 2's. Known by its name, or
+		// Valve's Deck VID/PID (Steam's virtual pads give the real one's)
+		std::vector<int> order;
+		for (int deck = 0; deck < 2; deck++)
+			for (int i = 0; i < n; i++) {
+				const char *nm = SDL_GetGamepadNameForID(ids[i]);
+				const bool is_deck = (nm && strstr(nm, "Steam Deck")) ||
+				                     (SDL_GetGamepadVendorForID(ids[i]) == 0x28de && SDL_GetGamepadProductForID(ids[i]) == 0x1205);
+				if (is_deck == bool(deck)) order.push_back(i);
+			}
 		// first the pads chosen by name, then "auto" players take the free ones in order, then a
 		// player whose chosen pad isn't there (or shows up differently: a pad in another mode
 		// has another GUID) takes the next free one too. The free ones: the pads SDL knows first,
@@ -2943,8 +2963,8 @@ int main(int argc, char **argv)
 				const bool chosen = c != "auto";
 				if ((pass == 0 && !chosen) || (pass == 1 && chosen)) continue;
 				for (int stick = 0; stick < (pass == 0 ? 1 : 2) && !pads[p]; stick++)
-					for (int i = 0; i < n && !pads[p]; i++)
-						if (!used[i] && (pass != 0 ? g_stick_guids.count(guid_of(ids[i])) == size_t(stick) : guid_of(ids[i]) == c)) {
+					for (int i : order)
+						if (!pads[p] && !used[i] && (pass != 0 ? g_stick_guids.count(guid_of(ids[i])) == size_t(stick) : guid_of(ids[i]) == c)) {
 							pads[p] = SDL_OpenGamepad(ids[i]);
 							used[i] = true;
 						}
@@ -4127,7 +4147,7 @@ int main(int argc, char **argv)
 	struct setup_step { const char *name, *target; int action; };
 	static const setup_step SETUP_STEPS[] = {
 		{ "Up", "dpup", -1 }, { "Down", "dpdown", -1 }, { "Left", "dpleft", -1 }, { "Right", "dpright", -1 },
-		{ "Guard", "x", C_GUARD }, { "Punch", "a", C_PUNCH }, { "Kick", "b", C_KICK },
+		{ "Guard", "a", C_GUARD }, { "Punch", "x", C_PUNCH }, { "Kick", "y", C_KICK },
 		{ "Start", "start", C_START }, { "Menu (View or Select; Start again if it has none)", "back", -1 } };
 	constexpr int N_SETUP = int(sizeof SETUP_STEPS / sizeof SETUP_STEPS[0]);
 	constexpr int SETUP_START = N_SETUP - 2, SETUP_FIRST_BUTTON = 4;   // (Start's step, Menu after it; Guard's the first button's)
@@ -4214,8 +4234,8 @@ int main(int argc, char **argv)
 			add("leftx", "a0");
 			add("lefty", "a1");
 		}
-		// (the buttons left over: the combinations' Pad buttons first, Y RB LB RT as player_controls::defaults has them)
-		static const char *const EXTRA[] = { "y", "rightshoulder", "leftshoulder", "righttrigger", "lefttrigger", "misc1", "paddle1", "paddle2", "paddle3", "paddle4" };
+		// (the buttons left over: the combinations' Pad buttons first, B RB RT LB as controls.h's DEFAULT_PAD has them)
+		static const char *const EXTRA[] = { "b", "rightshoulder", "righttrigger", "leftshoulder", "lefttrigger", "misc1", "paddle1", "paddle2", "paddle3", "paddle4" };
 		size_t x = 0;
 		for (int b = 0; b < SDL_GetNumJoystickButtons(j); b++) {
 			if (sources.count("b" + std::to_string(b))) continue;
@@ -4242,7 +4262,7 @@ int main(int argc, char **argv)
 		cfg.pad_mappings.push_back(m);
 		// the Pad buttons back on what was pressed for them (each code taken from whatever else had it), for this player
 		// and the other if theirs is the same kind of pad (a mapping is a GUID's: two identical sticks share it)
-		static const int CODE[] = { SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_START };
+		static const int CODE[] = { SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_START };
 		for (int q = 0; q < 2; q++) {
 			if (q != p && !(pads[q] && joystick_guid(SDL_GetGamepadID(pads[q])) == guid)) continue;
 			for (int i = SETUP_FIRST_BUTTON; i <= SETUP_START && i < int(setup.got.size()); i++) {
