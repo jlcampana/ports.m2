@@ -138,6 +138,13 @@
   measurable (Virtual-On's fight: run ~5.5 ms, draw ~3.4 at 2x, as without). `VF2_NO_FLICKER=1`: off.
 - The window's title: the game's name (it said Virtua Fighter 2).
 
+- **HUD at the edges for Sonic, Fighting Vipers and Dead or Alive** (their `hud_zones`, measured at 1x in
+  a fight): the bars (Sonic's segments and zigzag frame repeat every 8 px: `hud_zone::period` 8, each
+  column the nearest source column of the same phase; 2, the default, keeps the half-transparent checks),
+  the ends' ornaments (Sonic's gold rings, Fighting Vipers' armour figures), the names, DOA's panels.
+  `hud_to_edges` reads every piece from a copy of the layer and takes them all out first: Fighting
+  Vipers' bar stretched over the armour figure's place was cut by the figure's piece taken out after it.
+
 ### Next
 
 - (2026-12-01, pending) Virtual-On: the Controls page (its pad layout is fixed: say so), its Deck
@@ -149,7 +156,6 @@
 - **Virtual On** (`von`, Model 2B like Last Bronx; plays against the CPU in MAME 0.289): `games/virtualon`.
   Twin sticks on a pad's two sticks (each stick one lever, its shot and turbo on the triggers or
   shoulders). The arcade's versus is two linked boards ("Twin"): later, maybe through online play.
-- HUD at the edges for Sonic, Fighting Vipers and Dead or Alive (their `hud_zones`).
 
 1. Sonic: the drift against MAME; the controls page says Guard for Barrier.
 3. FV: the select's widescreen sides repeat bits of the grid.

@@ -53,6 +53,16 @@ constexpr rom_copy B(uint32_t to) { return { MAIN_DATA, 0x1800000, to, 0x100000 
 const rom_copy COPIES[] = { A(0x1100000), A(0x1200000), A(0x1300000), A(0x1400000), A(0x1500000), A(0x1600000), A(0x1700000),
 	B(0x1900000), B(0x1a00000), B(0x1b00000), B(0x1c00000), B(0x1d00000), B(0x1e00000), B(0x1f00000) };
 
+// Display > HUD at the edges (píxeles del arcade, medidos en un combate): las barras (y 31-52; la del 1 en x 31-220, su
+// marco exterior 8 px y el interior 4; la del 2 en x 275-464), las figuras de armadura de los lados y los nombres
+const hud_zone HUD[] = {
+	{ 31, 31, 221, 53, hud_move::stretch_left, 8, 4 },
+	{ 275, 31, 465, 53, hud_move::stretch_right, 8, 4 },
+	{ 0, 0, 31, 110, hud_move::left },
+	{ 465, 0, 496, 110, hud_move::right },
+	{ 31, 53, 140, 76, hud_move::left },
+	{ 356, 53, 465, 76, hud_move::right },
+};
 info make()
 {
 	info g{};
@@ -70,6 +80,7 @@ info make()
 	g.settings = arcade_settings::backup_vf2; g.free_play_coin = 26; g.assign_end = 0x5d;
 	if (&fvipers::N_OPTIONS_EXT) { g.options = fvipers::OPTIONS; g.n_options = fvipers::N_OPTIONS_EXT; g.frame = fvipers::frame; }
 	if (fvipers::wide_2d) g.wide_2d = fvipers::wide_2d;   // (pantalla ancha: el fondo de tiles a los lados solo en combate)
+	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
 	return g;
 }
 }

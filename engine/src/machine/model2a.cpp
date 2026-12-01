@@ -2460,6 +2460,17 @@ void model2a::hud_to_edges(bitmap_rgb32 &b, int e)
 {
 	const game::info &g = game::get();
 	const int w = WIDTH + 2 * e;
+	// (every piece read from the layer as drawn, all of them taken out first: a piece put where another was, as a bar
+	//  stretched over the place of the piece beside it, isn't taken out again with that one)
+	static thread_local std::vector<u32> was;
+	was.resize(size_t(w) * HEIGHT);
+	for (int y = 0; y < HEIGHT; y++) memcpy(&was[size_t(y) * w], &b.pix(y), size_t(w) * 4);
+	for (int z = 0; z < g.n_hud_zones; z++) {
+		const game::hud_zone &h = g.hud_zones[z];
+		const int x0 = std::clamp<int>(h.x0, 0, WIDTH), x1 = std::clamp<int>(h.x1, x0, WIDTH);
+		for (int y = std::max<int>(h.y0, 0); y < std::min<int>(h.y1, HEIGHT); y++)
+			std::fill(&b.pix(y) + e + x0, &b.pix(y) + e + x1, 0u);
+	}
 	std::vector<u32> row;
 	for (int z = 0; z < g.n_hud_zones; z++) {
 		const game::hud_zone &h = g.hud_zones[z];
@@ -2468,8 +2479,9 @@ void model2a::hud_to_edges(bitmap_rgb32 &b, int e)
 		row.resize(size_t(n));
 		for (int y = std::max<int>(h.y0, 0); y < std::min<int>(h.y1, HEIGHT); y++) {
 			u32 *r = &b.pix(y);
+			const u32 *src = &was[size_t(y) * w];
 			bool any = false;
-			for (int i = 0; i < n; i++) { row[size_t(i)] = r[e + x0 + i]; any |= row[size_t(i)] != 0; r[e + x0 + i] = 0; }
+			for (int i = 0; i < n; i++) { row[size_t(i)] = src[e + x0 + i]; any |= row[size_t(i)] != 0; }
 			if (!any) continue;
 			auto put = [&](int x, u32 c) { if (c && x >= 0 && x < w) r[x] = c; };   // (x in the bitmap)
 			switch (h.how) {
@@ -2489,7 +2501,14 @@ void model2a::hud_to_edges(bitmap_rgb32 &b, int e)
 						// (the nearest source column of the same parity: the game's half-transparent checks, a bar's lost
 						//  part, stay checks instead of doubled columns; a plain colour is the same either way)
 						i = mid > 0 ? lcap + int(int64_t(d - lcap) * mid / (mid + e)) : lcap;
-						if (((i - lcap) ^ (d - lcap)) & 1) i += i + 1 < lcap + mid ? 1 : -1;
+						const int P = std::max<int>(h.period, 1);
+						if (P > 1 && mid >= P) {
+							const int want = (d - lcap) % P, at = (i - lcap) % P;
+							int a = i - at + want, b = a - P;   // (the same phase at or after, and before)
+							if (a >= lcap + mid) a = b;
+							if (b < lcap) b = a;
+							i = std::abs(a - i) <= std::abs(i - b) ? a : b;
+						}
 					}
 					put(d0 + d, row[size_t(std::clamp(i, 0, n - 1))]);
 				}

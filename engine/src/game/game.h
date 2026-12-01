@@ -35,7 +35,9 @@ struct rom_copy { region_id region; uint32_t from, to, size; };
 // ensancha cada lado; stretch_left/right (una barra de energía): su extremo exterior (cap_out píxeles) al borde, el
 // interior (cap_in) donde estaba y lo de en medio estirado entre los dos (la vida sigue siendo proporcional).
 enum class hud_move : uint8_t { left, right, stretch_left, stretch_right };
-struct hud_zone { int16_t x0, y0, x1, y1; hud_move how; int16_t cap_out = 0, cap_in = 0; };
+// period: a stretched middle's pattern repeats every so many pixels (2: the game's half-transparent checks; Sonic the
+// Fighters' segmented bar 8): each column takes the nearest source column of the same phase, so it stays regular
+struct hud_zone { int16_t x0, y0, x1, y1; hud_move how; int16_t cap_out = 0, cap_in = 0; uint8_t period = 2; };
 
 // Una versión del programa del i960 (las ROMs que cambian entre versiones; el resto es común)
 struct program { const char *label; const rom *roms; int n_roms; };

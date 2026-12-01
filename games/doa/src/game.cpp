@@ -43,6 +43,16 @@ const rom ROMS[] = {
 };
 const rom_copy COPIES[] = { { MAIN_DATA, 0x1800000, 0x1c00000, 0x400000 } };
 
+// Display > HUD at the edges (píxeles del arcade, medidos en un combate): las barras (y 24-38; la del 1 en x 6-201, la
+// del 2 en x 294-489, sus marcos de 2 px), los paneles de encima y los nombres de debajo
+const hud_zone HUD[] = {
+	{ 6, 24, 202, 39, hud_move::stretch_left, 2, 2 },
+	{ 294, 24, 490, 39, hud_move::stretch_right, 2, 2 },
+	{ 0, 0, 190, 24, hud_move::stretch_left, 10, 10 },
+	{ 306, 0, 496, 24, hud_move::stretch_right, 10, 10 },
+	{ 0, 39, 120, 60, hud_move::left },
+	{ 376, 39, 496, 60, hud_move::right },
+};
 info make()
 {
 	info g{};
@@ -62,6 +72,7 @@ info make()
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Hold";
 	if (&doa::N_OPTIONS_EXT) { g.options = doa::OPTIONS; g.n_options = doa::N_OPTIONS_EXT; g.frame = doa::frame; }
 	if (doa::wide_2d) g.wide_2d = doa::wide_2d;
+	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
 	return g;
 }
 }

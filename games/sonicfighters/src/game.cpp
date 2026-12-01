@@ -64,6 +64,16 @@ bool fix_backup(uint8_t *b, size_t n)
 	return true;
 }
 
+// Display > HUD at the edges (píxeles del arcade, medidos en un combate): las barras (su marco en x 24-209 y 30-63, la
+// del 2 en espejo; segmentos y greca de 8 px: period 8), los aros dorados de sus extremos y los nombres
+const hud_zone HUD[] = {
+	{ 24, 30, 210, 64, hud_move::stretch_left, 8, 6, 8 },
+	{ 286, 30, 472, 64, hud_move::stretch_right, 8, 6, 8 },
+	{ 0, 18, 32, 90, hud_move::left },
+	{ 464, 18, 496, 90, hud_move::right },
+	{ 32, 64, 140, 86, hud_move::left },
+	{ 356, 64, 464, 86, hud_move::right },
+};
 info make()
 {
 	info g{};
@@ -84,6 +94,7 @@ info make()
 	// Extras: los jefes del arcade jugables (src/extras.cpp)
 	if (&sfight::N_OPTIONS_EXT) { g.options = sfight::OPTIONS; g.n_options = sfight::N_OPTIONS_EXT; g.frame = sfight::frame; }
 	g.extras_help = "The arcade's hidden characters: Metal Sonic, Dr. Eggman and his robot, playable.";
+	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
 	return g;
 }
 }
