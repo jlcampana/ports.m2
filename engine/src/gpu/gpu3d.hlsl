@@ -127,6 +127,7 @@ ByteAddressBuffer tex1 : register(t5, space0);
 RWByteAddressBuffer rows : register(u0, space1);
 RWByteAddressBuffer ck : register(u1, space1);
 RWByteAddressBuffer owner : register(u2, space1);
+RWByteAddressBuffer owner_b : register(u3, space1);   // (the polygons blended at half (flags 16): the first's, apart)
 cbuffer spans_k : register(b0, space2) { uint k_jobs; uint k_W; uint k_H; uint k_total; uint4 k_log2[8]; };
 #define HAVE_TEX 1
 #endif
@@ -139,6 +140,7 @@ ByteAddressBuffer tex1 : register(t5, space0);
 // the luma RAM (bytes, four a word), colorxlat (16 bits, two a word) and gamma (bytes), one after
 // another (SDL_GPU takes 8 read-only buffers at most)
 ByteAddressBuffer luts : register(t6, space0);
+ByteAddressBuffer owner_b : register(t7, space0);
 #define LUMA_AT 0u
 #define XLAT_AT 0x2000u
 #define GAMMA_AT 0x5000u
@@ -404,7 +406,10 @@ void main(uint3 tid : SV_DispatchThreadID)
 		}
 		bool drawn = true;
 		if (see_through && texel_at(o, q) < 0x00400000u) drawn = false;   // (a translucent texel under half: not drawn)
-		if (drawn) owner.InterlockedMin((orow + uint(x)) * 4u, idx);
+		if (drawn) {
+			if (o.flags & 16u) owner_b.InterlockedMin((orow + uint(x)) * 4u, idx);
+			else owner.InterlockedMin((orow + uint(x)) * 4u, idx);
+		}
 		q += d;
 	}
 }
@@ -427,15 +432,10 @@ uint texel_colour(pinfo o, uint tx)
 	const uint b = (LD(luts, XLAT_AT + (ib >> 1)) >> ((ib & 1u) * 16u)) & 0xffu;
 	return 0xff000000u | (byte_at(LD(luts, GAMMA_AT + (r >> 2)), r) << 16) | (byte_at(LD(luts, GAMMA_AT + (g >> 2)), g) << 8) | byte_at(LD(luts, GAMMA_AT + (b >> 2)), b);
 }
-[numthreads(8, 8, 1)]
-void main(uint3 g : SV_DispatchThreadID)
+uint colour_of(uint idx, uint2 g)
 {
-	if (g.x >= k_W || g.y >= k_H) return;
-	const uint at = g.y * k_W + g.x;
-	const uint idx = LD(owner, at);
-	if (idx == 0xffffffffu) { ST(outbuf, at, 0u); return; }
 	const pinfo o = poly_at(idx);
-	if (!(o.flags & 2u)) { ST(outbuf, at, o.colour); return; }
+	if (!(o.flags & 2u)) return o.colour;
 	const uint r = uint(int(g.y) - o.y0);
 	const rowrec rr = rows.Load<rowrec>((o.rowbase + r) * sizeof(rowrec));
 	const uint n = uint(int(g.x) - rr.sx) >> ((o.flags & 1u) ? 1u : 0u);
@@ -444,7 +444,21 @@ void main(uint3 g : SV_DispatchThreadID)
 	precise float3 q = float3(LDF(ck, ca), LDF(ck, ca + 1u), LDF(ck, ca + 2u));
 	const float3 d = float3(rr.d0, rr.d1, rr.d2);
 	for (uint i = j * CK; i < n; i++) q += d;
-	ST(outbuf, at, texel_colour(o, texel_at(o, q)));
+	return texel_colour(o, texel_at(o, q));
+}
+[numthreads(8, 8, 1)]
+void main(uint3 g : SV_DispatchThreadID)
+{
+	if (g.x >= k_W || g.y >= k_H) return;
+	const uint at = g.y * k_W + g.x;
+	const uint idx = LD(owner, at), bdx = LD(owner_b, at);
+	uint c = idx == 0xffffffffu ? 0u : colour_of(idx, g.xy);
+	// a polygon blended at half in front of the one drawn (or of nothing: half see-through, premultiplied)
+	if (bdx != 0xffffffffu && bdx < idx) {
+		const uint b = (colour_of(bdx, g.xy) & 0xfefefeu) >> 1;
+		c = c ? 0xff000000u | (b + ((c & 0xfefefeu) >> 1)) : 0x80000000u | b;
+	}
+	ST(outbuf, at, c);
 }
 #endif
 
@@ -469,7 +483,7 @@ void main(uint3 g : SV_DispatchThreadID)
 		for (uint i = 0; i < k_ss; i++) {
 			const uint c = LD(src, (g.y * k_ss + j) * W + g.x * k_ss + i);
 			if (!c) continue;
-			r += (c >> 16) & 255u; gg += (c >> 8) & 255u; b += c & 255u; a += 255u;
+			r += (c >> 16) & 255u; gg += (c >> 8) & 255u; b += c & 255u; a += c >> 24;   // (premultiplied: a half one, its alpha)
 		}
 	const uint n = k_ss * k_ss;
 	const uint a8 = (2u * a + n) / (2u * n);   // (the share drawn, rounded half up)
@@ -515,15 +529,22 @@ uint below_3d(int X, int Y)
 	if (k_bdx || k_bdy) return LD(bd, (clamp(Y + k_bdy, 0, H - 1) / s + P) * pw + clamp(X + k_bdx, 0, W - 1) / s + P);
 	return LD(bd, (y + P) * pw + x + P);
 }
+// the 3D's pixel, one blended at half put over the 2D beneath it here (premultiplied: its colour already halved)
+uint src_at(int X, int Y)
+{
+	const uint c = LD(src, Y * int(k_W) + X);
+	if (c == 0u || (c >> 24) == 255u) return c;
+	return 0xff000000u | ((c & 0xffffffu) + ((below_3d(X, Y) & 0xfefefeu) >> 1));
+}
 int luma_of(uint c) { return int((c >> 16) & 0xffu) * 77 + int((c >> 8) & 0xffu) * 150 + int(c & 0xffu) * 29; }
 [numthreads(8, 8, 1)]
 void main(uint3 g : SV_DispatchThreadID)
 {
 	if (g.x >= k_W || g.y >= k_H) return;
 	const int X = int(g.x), Y = int(g.y), W = int(k_W);
-	uint outc = LD(src, Y * W + X);
+	uint outc = src_at(X, Y);
 	if (Y >= 1 && Y < int(k_H) - 1 && X >= 1 && X < W - 1) {
-		uint c3[5] = { LD(src, Y * W + X), LD(src, (Y - 1) * W + X), LD(src, (Y + 1) * W + X), LD(src, Y * W + X - 1), LD(src, Y * W + X + 1) };
+		uint c3[5] = { src_at(X, Y), src_at(X, Y - 1), src_at(X, Y + 1), src_at(X - 1, Y), src_at(X + 1, Y) };
 		int l[5];
 		bool any = false, all = true;
 		[unroll] for (int i = 0; i < 5; i++) { l[i] = c3[i] ? luma_of(c3[i] & 0xffffffu) : -1; any = any || c3[i] != 0u; all = all && c3[i] != 0u; }

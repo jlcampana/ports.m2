@@ -898,5 +898,5 @@ void model2_video::replay_into(const moment &mo, std::vector<drawn_poly> &drawn)
 	geo_run(const_cast<u32 *>(b->list.data()), b->start, m_geo_r.get(), m_raster_r.get());
 	m_replay = false;
 	m_fc_apply = false;
-	build_drawn(m_raster_r.get(), drawn);
+	build_drawn(m_raster_r.get(), drawn, b->frame);
 }

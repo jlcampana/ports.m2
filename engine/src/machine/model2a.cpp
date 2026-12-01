@@ -2633,7 +2633,7 @@ void model2a::compose(u32 *out, size_t stride, const bitmap_rgb32 *layer3d, int 
 				if (layer3d) {
 					const u32 *t = &layer3d->pix(y * s + dy);
 					for (int x = x0 * s; x < x1 * s; x++)
-						if (t[x] != 0x00000000) d[x] = t[x];
+						if (t[x] != 0x00000000) d[x] = (t[x] >> 24) == 0xff ? t[x] : 0xff000000u | ((t[x] & 0xffffff) + ((d[x] & 0xfefefe) >> 1));   // (a polygon blended at half over nothing: premultiplied)
 				}
 				if (!aa)
 					for (int x = x0; x < x1; x++)

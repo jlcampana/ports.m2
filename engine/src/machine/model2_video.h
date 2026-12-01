@@ -5,6 +5,7 @@
 // Galibert, ElSemi, Angelo Salese, Matthew Daniels), in a class of their own: model2_video holds
 // the members of model2_state the functions in model2_video.cpp use, under the same names.
 #pragma once
+#include <mutex>
 #include <unordered_map>
 #include <array>
 #include <functional>
@@ -58,6 +59,7 @@ struct m2_poly_extra_data
 	u16      luma;   // (above 255 only for a random fighter's dark hair: hair_colour)
 	u32      build_rgb = 0;   // (Cheats' random fighters' build: drawn solid in this colour, model2_video::build_tint)
 	u16      pal = 0;         // (Cheats' random fighters' hair: 0x8000 | the palette colour it's drawn in, hair_colour)
+	u8       blend = 0;       // (drawn at half over what's behind it: model2_video::flicker_steady, the game's flicker)
 };
 
 class model2_renderer;
@@ -392,7 +394,16 @@ private:
 	void smooth_note_focal(float x, float y);
 	void smooth_note_light(float x, float y, float z);
 	void render_polygons();
-	void build_drawn(raster_state *raster, std::vector<drawn_poly> &drawn);
+	void build_drawn(raster_state *raster, std::vector<drawn_poly> &drawn, u64 frame);
+	// The game's flicker as half transparency (Virtual-On's red banner: a polygon drawn every other frame, which a CRT
+	// at 57 Hz showed see-through): each frame's polygons by a key (where it is on screen, its colours, its texture),
+	// the last two frames' kept; one drawn, gone, drawn (or gone, drawn, gone) is drawn every frame, blended at half
+	// over what's behind it (extra.blend: the CPU's fillmap 0x80, the GPU's second owner)
+	struct flicker_frame { u64 frame = ~0ull; std::vector<u64> keys, sorted; std::vector<drawn_poly> polys; };
+	flicker_frame m_flicker[4];   // (by frame number modulo 4: this frame's and the three before it, as first built)
+	std::mutex m_flicker_mx;
+	void flicker_steady(std::vector<drawn_poly> &drawn, u64 frame);
+	static u64 flicker_key(const drawn_poly &d);
 	void geo_run(u32 *buffer, u32 start, geo_state *geo, raster_state *raster);
 	void draw_framebuffer(bitmap_rgb32 &bitmap, const rectangle &cliprect);
 	void export_list(const std::vector<drawn_poly> &list, std::vector<gpu3d_poly> &out) const;

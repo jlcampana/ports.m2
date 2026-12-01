@@ -124,6 +124,20 @@
   the two bars, the names, the stage's name and the total time below; the timer and the WINs stay.
   Checked over a whole game (rounds, PERFECT, YOU LOSE, CONTINUE, GAME OVER, the title: untouched).
 
+- **The game's flicker as half transparency** (`model2_video::flicker_steady`): Virtual-On's red
+  banner ("GO AGAINST OTHER PLAYER!", 3D polygons) is drawn every other frame, which a CRT at 57 Hz
+  showed see-through; here it flickered. Each frame's polygons get a key (their place on screen,
+  rounded, their colours and texture); a polygon drawn, gone, drawn is blended at half, and the last
+  frame's polygon drawn, gone, drawn, gone (four frames: one that moves never repeats its key, so no
+  ghosts) is put in at its place in the list, blended. Blending at half: the CPU's fillmap has a third
+  state (0x80: one blended in front; the one behind it mixed, then 0xff; nothing behind: premultiplied
+  alpha 0x80 for the 2D under it, compose() and the GPU's premultiplied 3D texture); the GPU's kernels
+  a second owner (`owner_b`, the first blended polygon) mixed in `shade`, `out` averaging the real
+  alpha and `edge` putting a half one over the 2D. Shaders rebuilt with DXC 1.9 (`~/.local/opt/dxc`).
+  The checks (`extra.checker`) were tried first: a visible grid at a high scale. Costs nothing
+  measurable (Virtual-On's fight: run ~5.5 ms, draw ~3.4 at 2x, as without). `VF2_NO_FLICKER=1`: off.
+- The window's title: the game's name (it said Virtua Fighter 2).
+
 ### Next
 
 - **Virtual On** (`von`, Model 2B like Last Bronx; plays against the CPU in MAME 0.289): `games/virtualon`.

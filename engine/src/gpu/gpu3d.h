@@ -31,6 +31,7 @@ struct gpu3d_poly
 	uint8_t n = 0;         // 3-8
 	uint8_t renderer = 0;  // MAME's: bit 1 textured, bit 0 translucent (1, solid translucent: draws nothing)
 	uint8_t checker = 0;   // every other pixel only: (x ^ y) odd, in render-scale pixels
+	uint8_t blend = 0;     // drawn at half over what's behind it (model2_video::flicker_steady: the game's flicker)
 	int16_t vp[4] = {};    // its window, arcade pixels, inclusive: min x, max x, min y, max y
 	float z[8], u[8], v[8];  // textured: each vertex's 1/z, u/z, v/z (drawn_poly's pz, pu, pv)
 	uint32_t colour = 0;     // solid: its colour (0xffRRGGBB)

@@ -2663,8 +2663,8 @@ int main(int argc, char **argv)
 		if (!tex) return false;
 		SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
 		SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_LINEAR);
-		if (aspect_i) snprintf(title_base, sizeof title_base, "Virtua Fighter 2  %dx  %s", scale, ASPECT_NAMES[aspect_i]);
-		else snprintf(title_base, sizeof title_base, "Virtua Fighter 2  %dx  fit (%.2f:1)", scale, m.width() / 372.0);
+		if (aspect_i) snprintf(title_base, sizeof title_base, "%s  %dx  %s", G.title, scale, ASPECT_NAMES[aspect_i]);
+		else snprintf(title_base, sizeof title_base, "%s  %dx  fit (%.2f:1)", G.title, scale, m.width() / 372.0);
 		SDL_SetWindowTitle(win, title_base);
 		return true;
 	};
@@ -6153,8 +6153,8 @@ int main(int argc, char **argv)
 			// F9: the timings in the title bar (and the log) every 2 s
 			if (timings && !stopped) {
 				char t2[220];
-				snprintf(t2, sizeof t2, "Virtua Fighter 2  %dx  %.1f frames/s  %.1f shown/s  load %.0f%%  game %.1f ms/frame (worst %.1f)  sound dropouts %llu",
-						 scale, load.frames / secs, pace.pictures / secs, busy * 100, load.frames ? load.work / 1e6 / load.frames : 0.0, load.worst / 1e6,
+				snprintf(t2, sizeof t2, "%s  %dx  %.1f frames/s  %.1f shown/s  load %.0f%%  game %.1f ms/frame (worst %.1f)  sound dropouts %llu",
+						 G.title, scale, load.frames / secs, pace.pictures / secs, busy * 100, load.frames ? load.work / 1e6 / load.frames : 0.0, load.worst / 1e6,
 						 (unsigned long long)load.starved);
 				SDL_SetWindowTitle(win, t2);
 				fprintf(stderr, "%s\n", t2);

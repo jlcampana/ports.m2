@@ -68,7 +68,7 @@ public:
 		finish();
 		for (auto &t : m_tg) SDL_ReleaseGPUTexture(m_dev, t);
 		for (SDL_GPUComputePipeline *p : { m_clear, m_spans, m_shade, m_out, m_edge }) if (p) SDL_ReleaseGPUComputePipeline(m_dev, p);
-		for (SDL_GPUBuffer *b : { m_ram[0], m_ram[1], m_ram[2], m_ibuf, m_pbuf, m_jpbuf, m_jbbuf, m_rows, m_ck, m_owner, m_cbuf, m_bd, m_mid })
+		for (SDL_GPUBuffer *b : { m_ram[0], m_ram[1], m_ram[2], m_ibuf, m_pbuf, m_jpbuf, m_jbbuf, m_rows, m_ck, m_owner, m_owner_b, m_cbuf, m_bd, m_mid })
 			if (b) SDL_ReleaseGPUBuffer(m_dev, b);
 		if (m_up) SDL_ReleaseGPUTransferBuffer(m_dev, m_up);
 		if (m_down) SDL_ReleaseGPUTransferBuffer(m_dev, m_down);
@@ -98,8 +98,8 @@ public:
 		};
 #define K(n) gpu3d_##n##_spv, sizeof gpu3d_##n##_spv, gpu3d_##n##_dxil, sizeof gpu3d_##n##_dxil, #n
 		m_clear = make(K(clear), 0, 0, 1, 64, 1);
-		m_spans = make(K(spans), 6, 0, 3, 64, 1);
-		m_shade = make(K(shade), 7, 0, 1, 8, 8);
+		m_spans = make(K(spans), 6, 0, 4, 64, 1);
+		m_shade = make(K(shade), 8, 0, 1, 8, 8);
 		m_out = make(K(out), 1, 1, 0, 8, 8);
 		m_edge = make(K(edge), 3, 1, 0, 8, 8);
 #undef K
@@ -355,7 +355,7 @@ private:
 	{
 		const uint32_t npx = uint32_t(w) * uint32_t(h);
 		m_pw = w; m_ph = h;
-		if (!grow(m_owner, m_owner_size, npx * 4) || !grow(m_cbuf, m_cbuf_size, npx * 4)) return false;
+		if (!grow(m_owner, m_owner_size, npx * 4) || !grow(m_owner_b, m_owner_b_size, npx * 4) || !grow(m_cbuf, m_cbuf_size, npx * 4)) return false;
 		m_info.assign(std::max<size_t>(count, 1), pinfo{});
 		m_pv.resize(std::max<size_t>(count, 1));
 		const float s = float(scale);
@@ -372,7 +372,7 @@ private:
 			if (x1 <= x0 || y1 <= y0) continue;
 			pinfo &o = m_info[i];
 			const bool tex = p.renderer & 2;
-			o.flags = (p.checker ? 1u : 0u) | (tex ? 2u : 0u) | ((p.renderer & 1) ? 4u : 0u) | (p.sheet ? 8u : 0u);
+			o.flags = (p.checker ? 1u : 0u) | (tex ? 2u : 0u) | ((p.renderer & 1) ? 4u : 0u) | (p.sheet ? 8u : 0u) | (p.blend ? 16u : 0u);
 			o.colour = p.colour;
 			o.n = p.n;
 			o.clipx = int32_t(x0); o.clipx1 = int32_t(x1);
@@ -456,9 +456,9 @@ private:
 		SDL_EndGPUCopyPass(cp);
 
 		for (int rep = 0; rep < std::max(1, test_repeat); rep++) {   // (tests: a slow GPU, the picture drawn n times)
-			// the owners cleared
-			{
-				SDL_GPUStorageBufferReadWriteBinding bw = {}; bw.buffer = m_owner;
+			// the owners cleared (the polygons drawn and those blended at half)
+			for (SDL_GPUBuffer *ob : { m_owner, m_owner_b }) {
+				SDL_GPUStorageBufferReadWriteBinding bw = {}; bw.buffer = ob;
 				SDL_GPUComputePass *c = SDL_BeginGPUComputePass(cb, nullptr, 0, &bw, 1);
 				SDL_BindGPUComputePipeline(c, m_clear);
 				const uint32_t k[4] = { npx, 0xffffffffu, 0, 0 };
@@ -468,9 +468,9 @@ private:
 			}
 			// the spans: a thread a polygon's row
 			if (rows) {
-				SDL_GPUStorageBufferReadWriteBinding bw[3] = {};
-				bw[0].buffer = m_rows; bw[1].buffer = m_ck; bw[2].buffer = m_owner;
-				SDL_GPUComputePass *c = SDL_BeginGPUComputePass(cb, nullptr, 0, bw, 3);
+				SDL_GPUStorageBufferReadWriteBinding bw[4] = {};
+				bw[0].buffer = m_rows; bw[1].buffer = m_ck; bw[2].buffer = m_owner; bw[3].buffer = m_owner_b;
+				SDL_GPUComputePass *c = SDL_BeginGPUComputePass(cb, nullptr, 0, bw, 4);
 				SDL_BindGPUComputePipeline(c, m_spans);
 				SDL_GPUBuffer *ro[6] = { m_ibuf, m_pbuf, m_jpbuf, m_jbbuf, m_ram[0], m_ram[1] };
 				SDL_BindGPUComputeStorageBuffers(c, 0, ro, 6);
@@ -484,8 +484,8 @@ private:
 				SDL_GPUStorageBufferReadWriteBinding bw = {}; bw.buffer = m_cbuf;
 				SDL_GPUComputePass *c = SDL_BeginGPUComputePass(cb, nullptr, 0, &bw, 1);
 				SDL_BindGPUComputePipeline(c, m_shade);
-				SDL_GPUBuffer *ro[7] = { m_ibuf, m_rows, m_ck, m_owner, m_ram[0], m_ram[1], m_ram[2] };
-				SDL_BindGPUComputeStorageBuffers(c, 0, ro, 7);
+				SDL_GPUBuffer *ro[8] = { m_ibuf, m_rows, m_ck, m_owner, m_ram[0], m_ram[1], m_ram[2], m_owner_b };
+				SDL_BindGPUComputeStorageBuffers(c, 0, ro, 8);
 				const kernel_k k = with_log2(uint32_t(w), uint32_t(h), 0, 0);
 				SDL_PushGPUComputeUniformData(cb, 0, &k, sizeof k);
 				SDL_DispatchGPUCompute(c, (w + 7) / 8, (h + 7) / 8, 1);
@@ -507,8 +507,8 @@ private:
 	char m_name[64] = "sdl_gpu";
 	SDL_GPUComputePipeline *m_clear = nullptr, *m_spans = nullptr, *m_shade = nullptr, *m_out = nullptr, *m_edge = nullptr;
 	SDL_GPUBuffer *m_ram[3] = {};
-	SDL_GPUBuffer *m_ibuf = nullptr, *m_pbuf = nullptr, *m_jpbuf = nullptr, *m_jbbuf = nullptr, *m_rows = nullptr, *m_ck = nullptr, *m_owner = nullptr, *m_cbuf = nullptr;
-	uint32_t m_ibuf_size = 0, m_pbuf_size = 0, m_jp_size = 0, m_jb_size = 0, m_rows_size = 0, m_ck_size = 0, m_owner_size = 0, m_cbuf_size = 0;
+	SDL_GPUBuffer *m_ibuf = nullptr, *m_pbuf = nullptr, *m_jpbuf = nullptr, *m_jbbuf = nullptr, *m_rows = nullptr, *m_ck = nullptr, *m_owner = nullptr, *m_owner_b = nullptr, *m_cbuf = nullptr;
+	uint32_t m_ibuf_size = 0, m_pbuf_size = 0, m_jp_size = 0, m_jb_size = 0, m_rows_size = 0, m_ck_size = 0, m_owner_size = 0, m_owner_b_size = 0, m_cbuf_size = 0;
 	SDL_GPUBuffer *m_bd = nullptr, *m_mid = nullptr;
 	uint32_t m_bd_size = 0, m_mid_size = 0, m_bdb = 0, m_midb = 0;
 	bool m_bd_fresh = true, m_put2d = false;

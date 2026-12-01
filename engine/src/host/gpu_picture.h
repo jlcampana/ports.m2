@@ -67,7 +67,7 @@ public:
 		m_bd = texture(w + 2 * P, HEIGHT + 2 * P, SDL_TEXTUREACCESS_STREAMING, SDL_BLENDMODE_NONE, SDL_SCALEMODE_NEAREST);
 		m_mid = texture(w, HEIGHT, SDL_TEXTUREACCESS_STREAMING, SDL_BLENDMODE_BLEND, SDL_SCALEMODE_NEAREST);
 		m_top = texture(w, HEIGHT, SDL_TEXTUREACCESS_STREAMING, SDL_BLENDMODE_BLEND, SDL_SCALEMODE_NEAREST);
-		m_3d = texture(W, H, SDL_TEXTUREACCESS_STREAMING, SDL_BLENDMODE_BLEND, SDL_SCALEMODE_NEAREST);
+		m_3d = texture(W, H, SDL_TEXTUREACCESS_STREAMING, SDL_BLENDMODE_BLEND_PREMULTIPLIED, SDL_SCALEMODE_NEAREST);   // (premultiplied: a polygon blended at half, model2_video::flicker_steady)
 		if (!m_target || !m_bd || !m_mid || !m_top || !m_3d) {
 			fprintf(stderr, "the 2D on the GPU: no %d x %d textures here (%s): on the CPU at this size\n", W, H, SDL_GetError());
 			free();

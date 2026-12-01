@@ -1095,6 +1095,7 @@ void model2_video::export_list(const std::vector<drawn_poly> &list, std::vector<
 		for (int i = 0; i < d.num_vertices; i++) { g.x[i] = d.v[i].x; g.y[i] = d.v[i].y; }
 		g.renderer = d.renderer;
 		g.checker = d.extra.checker;
+		g.blend = d.extra.blend;
 		g.vp[0] = int16_t(d.vp.min_x); g.vp[1] = int16_t(d.vp.max_x); g.vp[2] = int16_t(d.vp.min_y); g.vp[3] = int16_t(d.vp.max_y);
 		const m2_poly_extra_data &e = d.extra;
 		if (e.build_rgb) { g.renderer = 0; g.colour = e.build_rgb | 0xff000000u; continue; }   // (the random fighters' build)
@@ -1330,7 +1331,7 @@ void model2_video::render_polygons()
 	int pic = 0;
 	if (m_delay)
 		while (pic == m_shown[1] || pic == m_shown[2]) pic++;
-	build_drawn(raster, m_pictures[pic].drawn);
+	build_drawn(raster, m_pictures[pic].drawn, m_parsed_frame);
 	m_pic_frame[pic] = m_parsed_frame;
 	static texdump *const dump = getenv("VF2_DUMP_TEXTURES") ? new texdump(getenv("VF2_DUMP_TEXTURES")) : nullptr;
 	if (dump) dump->add(m_pictures[pic].drawn, *this, m_parsed_frame);
@@ -1342,7 +1343,55 @@ void model2_video::render_polygons()
 }
 
 // A raster's sorted polygons projected and set up for drawing, in MAME's order
-void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &drawn)
+u64 model2_video::flicker_key(const drawn_poly &d)
+{
+	u64 h = 0xcbf29ce484222325ull;
+	auto mix = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
+	mix(d.num_vertices); mix(d.renderer); mix(d.extra.colorbase); mix(d.extra.lumabase); mix(d.extra.luma);
+	mix(d.extra.texx); mix(d.extra.texy); mix(d.extra.checker);
+	for (int i = 0; i < d.num_vertices; i++) { mix(u64(int64_t(std::lround(d.v[i].x)))); mix(u64(int64_t(std::lround(d.v[i].y)))); }
+	return h;
+}
+
+void model2_video::flicker_steady(std::vector<drawn_poly> &drawn, u64 frame)
+{
+	std::lock_guard<std::mutex> lk(m_flicker_mx);
+	flicker_frame &now = m_flicker[frame % 4];
+	const bool first = now.frame != frame;
+	std::vector<u64> cur(drawn.size());   // (this picture's: a smooth motion's one between frames has moved)
+	for (size_t i = 0; i < drawn.size(); i++) cur[i] = flicker_key(drawn[i]);
+	if (first) {   // (its first picture: kept as the game drew it)
+		now.frame = frame;
+		now.keys = cur;
+		now.sorted = cur;
+		std::sort(now.sorted.begin(), now.sorted.end());
+		now.polys = drawn;
+	}
+	if (frame < 3) return;
+	const flicker_frame &f1 = m_flicker[(frame - 1) % 4], &f2 = m_flicker[(frame - 2) % 4], &f3 = m_flicker[(frame - 3) % 4];
+	if (f1.frame != frame - 1 || f2.frame != frame - 2) return;
+	auto in = [](const std::vector<u64> &v, u64 k) { return std::binary_search(v.begin(), v.end(), k); };
+	// drawn, gone, drawn: this frame's blended at half
+	for (size_t i = 0; i < drawn.size(); i++)
+		if (!in(f1.sorted, cur[i]) && in(f2.sorted, cur[i])) drawn[i].extra.blend = 1;
+	// drawn, gone, drawn, gone (the frame before this one drawn, as the one three before: a polygon moving never is):
+	// the last frame's put in this one, blended at half, where it was in its list (front to back)
+	if (f3.frame != frame - 3) return;
+	std::vector<u64> sorted_cur;
+	std::vector<std::pair<size_t, drawn_poly>> add;
+	for (size_t i = 0; i < f1.polys.size() && i < f1.keys.size(); i++)
+		if (!in(f2.sorted, f1.keys[i]) && in(f3.sorted, f1.keys[i])) {
+			if (sorted_cur.empty()) { sorted_cur = cur; std::sort(sorted_cur.begin(), sorted_cur.end()); }
+			if (in(sorted_cur, f1.keys[i])) continue;
+			drawn_poly d = f1.polys[i];
+			d.extra.blend = 1;
+			add.push_back({ i, d });
+		}
+	for (size_t k = add.size(); k-- > 0;)
+		drawn.insert(drawn.begin() + std::ptrdiff_t(std::min(add[k].first, drawn.size())), add[k].second);
+}
+
+void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &drawn, u64 frame)
 {
 	int32_t z;
 	const rectangle cliprect(0, 495 + 2 * m_ext, 0, 383);   // prepare() clips the viewports in arcade pixels
@@ -1373,6 +1422,8 @@ void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &dr
 			}
 		}
 	}
+	static const bool no_flicker = getenv("VF2_NO_FLICKER") != nullptr;   // (tests: the game's flicker as it is)
+	if (!no_flicker) flicker_steady(drawn, frame);
 }
 
 // A picture cleared and its list drawn in it, in bands of rows on every core: each band draws
@@ -1391,8 +1442,18 @@ void model2_video::raster_drawn(int picture, bitmap_rgb32 *into, int r0, int r1)
 		const rectangle band(0, w - 1, r0 + y0, r0 + y1 - 1);
 		dest.fill(0x00000000, band);
 		fill.fill(0x00, band);
-		for (const drawn_poly &p : drawn)
+		bool halves = false;
+		for (const drawn_poly &p : drawn) {
 			m_renderer->draw(p, s, band);
+			halves |= p.extra.blend;
+		}
+		if (halves)   // (one blended at half with nothing behind it: half see-through, premultiplied, for the 2D under it)
+			for (int y = band.min_y; y <= band.max_y; y++) {
+				u32 *d = &dest.pix(y);
+				const u8 *f = &fill.pix(y);
+				for (int x = 0; x < w; x++)
+					if (f[x] == 0x80) d[x] = 0x80000000u | ((d[x] & 0xfefefe) >> 1);
+			}
 	}, 4);   // 4 bands a thread, taken as threads free up: the floor's rows are the busy ones
 	m_renderer->set_dest(nullptr);
 }
@@ -3328,6 +3389,8 @@ inline u16 model2_renderer::get_texel(u32 base_x, u32 base_y, int x, int y, cons
 
 
 // non-textured render path
+static inline u32 half_mix(u32 a, u32 b) { return 0xff000000u | (((a & 0xfefefe) >> 1) + ((b & 0xfefefe) >> 1)); }
+
 template <bool Translucent>
 void model2_renderer::draw_scanline_solid(int32_t scanline, const extent_t& extent, const m2_poly_extra_data& object, int threadid)
 {
@@ -3376,13 +3439,13 @@ void model2_renderer::draw_scanline_solid(int32_t scanline, const extent_t& exte
 	if (checker && !((x ^ scanline) & 1))
 		x++;
 
+	const bool blend = object.blend;
 	for ( ; x < extent.stopx; x += dx)
 	{
-		if (fill[x] == 0)
-		{
-			p[x] = color;
-			fill[x] = 0xff;
-		}
+		if (fill[x] == 0xff) continue;
+		// (0x80: a polygon blended at half in front: this one behind it, mixed; blended itself: over what's behind)
+		if (blend) { p[x] = fill[x] ? half_mix(p[x], color) : color; fill[x] = 0x80; }
+		else { p[x] = fill[x] ? half_mix(p[x], color) : color; fill[x] = 0xff; }
 	}
 }
 
@@ -3595,9 +3658,10 @@ void model2_renderer::draw_scanline_tex(int32_t scanline, const extent_t &extent
 		dvoz *= 2.0F;
 	}
 
+	const bool blend = object.blend;
 	for ( ; x < extent.stopx; x += dx, ooz += dooz, uoz += duoz, voz += dvoz)
 	{
-		if (fill[x] > 0)
+		if (fill[x] == 0xff)
 			continue;
 
 		float const z = 1.0F / ooz;
@@ -3651,7 +3715,8 @@ void model2_renderer::draw_scanline_tex(int32_t scanline, const extent_t &extent
 		tg = gamma_value[tg];
 		tb = gamma_value[tb];
 
-		p[x] = rgb_t(tr, tg, tb);
-		fill[x] = 0xff;
+		const u32 c = rgb_t(tr, tg, tb);
+		p[x] = fill[x] ? half_mix(p[x], c) : c;   // (0x80: one blended at half in front)
+		fill[x] = blend ? 0x80 : 0xff;
 	}
 }
