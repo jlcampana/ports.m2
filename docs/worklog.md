@@ -145,13 +145,21 @@
   `hud_to_edges` reads every piece from a copy of the layer and takes them all out first: Fighting
   Vipers' bar stretched over the armour figure's place was cut by the figure's piece taken out after it.
 
+- **Display > Models** (the user's wish; `model_view`, settings.ini version 10): Normal, Wireframe
+  (each polygon's edges as 0.6-pixel quads, solid, nothing filled), Untextured (the opaque textured
+  polygons solid grey, lit by their own facing: their points back in the camera's space from the
+  screen and 1/z, a fixed light; the game's luma is the same nearly everywhere in Last Bronx) and Unlit
+  (every polygon at full luma: little change, the games light most things fully). `apply_view` at the
+  end of `build_drawn`: the pictures only. The see-through textured polygons (hair, trees, signs) keep
+  their textures in Untextured.
+
 ### Next
 
 - (2026-12-01, pending) Virtual-On: the Controls page (its pad layout is fixed: say so), its Deck
   package again; Last Bronx's Deck package again; push. Start on the user's own Xbox pad (045e:0b4e,
   SDL's generic mapping, sticks at -32768 at rest): the padtest in the scratchpad, last.
-- (pending) Menu render modes (the user's): a plain training stage (DOA6's tutorial room), wireframe,
-  untextured, textured unlit (Model 2's shading is already flat per polygon: to agree with the user).
+- (pending) The training stage (the user's: a plain room as DOA6's tutorial, the fighters only): needs
+  each game's fighters told from its stage (the free camera's m_fc_fighters, or by object address).
 
 - **Virtual On** (`von`, Model 2B like Last Bronx; plays against the CPU in MAME 0.289): `games/virtualon`.
   Twin sticks on a pad's two sticks (each stick one lever, its shot and turbo on the triggers or

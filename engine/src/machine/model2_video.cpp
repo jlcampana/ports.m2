@@ -1429,6 +1429,66 @@ void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &dr
 					if (d.extra.texx == game::get().trail_textures[t].x && d.extra.texy == game::get().trail_textures[t].y) d.extra.blend = 1;
 	static const bool no_flicker = getenv("VF2_NO_FLICKER") != nullptr;   // (tests: the game's flicker as it is)
 	if (!no_flicker) flicker_steady(drawn, frame);
+	if (m_view) apply_view(drawn);
+}
+
+void model2_video::apply_view(std::vector<drawn_poly> &drawn) const
+{
+	const int view = m_view;
+	if (view == 2 || view == 3) {
+		for (drawn_poly &d : drawn) {
+			if (view == 3) { d.extra.luma = 255; continue; }   // unlit: every polygon at full light
+			if (d.renderer != 2) continue;   // untextured: the opaque textured ones solid (the see-through ones as they are)
+			// (lit by its own facing: its points back in the camera's space from the screen and 1/z, a light from
+			//  above, behind the camera; the game's luma is often the same everywhere)
+			float P[3][3];
+			for (int i = 0; i < 3; i++) {
+				const float z = d.v[i].pz > 0 ? 1.0f / d.v[i].pz : 1.0f;
+				P[i][0] = (d.v[i].x - 248.0f - float(m_ext)) * z; P[i][1] = (d.v[i].y - 192.0f) * z; P[i][2] = z * 400.0f;
+			}
+			const float ax = P[1][0] - P[0][0], ay = P[1][1] - P[0][1], az = P[1][2] - P[0][2];
+			const float bx = P[2][0] - P[0][0], by = P[2][1] - P[0][1], bz = P[2][2] - P[0][2];
+			float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+			const float nl = std::sqrt(nx * nx + ny * ny + nz * nz);
+			float lit = 0.6f;
+			if (nl > 0 && std::isfinite(nl)) { nx /= nl; ny /= nl; nz /= nl; lit = std::fabs(nx * 0.35f + ny * -0.55f + nz * -0.76f); }
+			const u32 v = std::min<u32>(255, u32(55.0f + 190.0f * lit));
+			d.renderer = 0;
+			d.extra.checker = 0;
+			d.extra.build_rgb = rgb_t(v, v, std::min<u32>(v + 8, 255));
+		}
+		return;
+	}
+	if (view != 1) return;
+	// wireframe: each polygon's edges as thin quads, solid, nothing filled
+	constexpr float HALF = 0.3f;   // (half the line's width, arcade pixels: one screen pixel at 2x and up)
+	std::vector<drawn_poly> out;
+	out.reserve(drawn.size() * 4);
+	for (const drawn_poly &d : drawn) {
+		if (d.renderer == 1 || d.num_vertices < 2) continue;
+		for (int k = 0; k < d.num_vertices; k++) {
+			const poly_vertex &a = d.v[k], &b = d.v[(k + 1) % d.num_vertices];
+			const float dx = b.x - a.x, dy = b.y - a.y, len = std::sqrt(dx * dx + dy * dy);
+			if (!(len > 0.01f) || !std::isfinite(len)) continue;
+			const float nx = -dy / len * HALF, ny = dx / len * HALF;
+			drawn_poly &e = out.emplace_back();
+			e.num_vertices = 4;
+			e.renderer = 0;
+			e.vp = d.vp;
+			e.extra = d.extra;
+			e.extra.checker = 0;
+			e.extra.blend = 0;
+			e.extra.build_rgb = rgb_t(170, 235, 190);
+			const float px[4] = { a.x + nx, b.x + nx, b.x - nx, a.x - nx }, py[4] = { a.y + ny, b.y + ny, b.y - ny, a.y - ny };
+			e.miny = e.maxy = py[0];
+			for (int i = 0; i < 4; i++) {
+				e.v[i] = a;
+				e.v[i].x = px[i]; e.v[i].y = py[i];
+				e.miny = std::min(e.miny, py[i]); e.maxy = std::max(e.maxy, py[i]);
+			}
+		}
+	}
+	drawn.swap(out);
 }
 
 // A picture cleared and its list drawn in it, in bands of rows on every core: each band draws

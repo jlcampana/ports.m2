@@ -360,6 +360,7 @@ public:
 	// Display > HUD at the edges: in a wide fight, the game's HUD pieces (game::info::hud_zones) at the picture's sides
 	void set_hud_edges(bool on) { m_hud_edges = on; }
 	void set_soft_trails(bool on) { m_video->set_soft_trails(on); }
+	void set_view(int v) { m_video->set_view(v); }
 	// Display > 3D zoom (1: off): the full-screen 3D enlarged, where the game has a stage (game::info::wide_2d's say,
 	// or always without it). Each frame's list takes it as it's parsed (model2_video::set_zoom)
 	void set_zoom(float z) { m_zoom.store(z, std::memory_order_relaxed); }

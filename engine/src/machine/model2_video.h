@@ -155,6 +155,10 @@ public:
 	void set_zoom(float z) { m_zoom = z; }
 	// Display > Translucent trails: the polygons with game::info::trail_textures blended at half (extra.blend)
 	void set_soft_trails(bool on) { m_soft_trails = on; }
+	// Display > Models: 0 as the game draws them, 1 wireframe (each edge a thin line), 2 untextured (solid grey, lit
+	// as the game lights them), 3 unlit (the textures at full light). Only the pictures: the game runs the same
+	void set_view(int v) { m_view = v; }
+	int m_view = 0;
 	bool m_soft_trails = true;
 	float m_zoom = 1.0f;
 	float delay_exact() const { return float(m_delay) + m_shift; }
@@ -407,6 +411,7 @@ private:
 	std::mutex m_flicker_mx;
 	void flicker_steady(std::vector<drawn_poly> &drawn, u64 frame);
 	static u64 flicker_key(const drawn_poly &d);
+	void apply_view(std::vector<drawn_poly> &drawn) const;   // (Display > Models: set_view)
 	void geo_run(u32 *buffer, u32 start, geo_state *geo, raster_state *raster);
 	void draw_framebuffer(bitmap_rgb32 &bitmap, const rectangle &cliprect);
 	void export_list(const std::vector<drawn_poly> &list, std::vector<gpu3d_poly> &out) const;

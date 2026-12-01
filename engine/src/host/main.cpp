@@ -932,7 +932,8 @@ struct settings
 	bool one_hit_ko = false, no_time_limit = false;
 	int ring_cheat = 0;             // 0 the game's (Arcade settings' Ring size), 1 tiny (650), 2 huge (5000: no ring outs)
 	bool hud_edges = true;
-	bool soft_trails = true;        // Display > Translucent trails (game::info::trail_textures)          // Display > HUD at the edges (a wide fight's HUD at the sides: game::info::hud_zones)
+	bool soft_trails = true;
+	int model_view = 0;             // Display > Models: 0 normal, 1 wireframe, 2 untextured, 3 unlit (model2_video::set_view)        // Display > Translucent trails (game::info::trail_textures)          // Display > HUD at the edges (a wide fight's HUD at the sides: game::info::hud_zones)
 	int zoom3d = 0;                 // Display > 3D zoom: 0 off, n the 3D at 100 + 10n % (ZOOM_STEPS)
 	int jacky_bird = 0;             // Jacky's stage's bird: 0 the arcade's code (both players), 1 one player's, 2 always
 	bool debug_mode = false;        // Arcade settings: Debug mode, the arcade's own (model2a::set_debug_mode), offline only
@@ -943,7 +944,8 @@ struct settings
 	//   7: Display > 3D zoom (zoom_3d), the pad's new default buttons (controls.h's DEFAULT_PAD)
 	//   8: Display > HUD at the edges (hud_edges)
 	//   9: Display > Translucent trails (soft_trails)
-	static constexpr int VERSION = 9;
+	//  10: Display > Models (model_view)
+	static constexpr int VERSION = 10;
 	int version = VERSION;
 	bool upgraded = false;   // (reset as it was read: saved at once)
 	bool vs_rounds_to_3 = true;   // (for the boot, the game's settings not read yet: settings.ini reset or none, Rounds to win (vs player) 2 to 3)
@@ -1101,6 +1103,7 @@ struct settings
 		num("zoom_3d", zoom3d, 0, 4);
 		flag("hud_edges", hud_edges);
 		flag("soft_trails", soft_trails);
+		num("model_view", model_view, 0, 3);
 		flag("show_fps", show_fps);
 		flag("hud", hud);
 		flag("saturn_intro", saturn_intro);
@@ -1132,7 +1135,7 @@ struct settings
 			return false;
 		}
 		fprintf(f, "# %s settings (the in-game menu writes these)\n", G.title);
-		fprintf(f, "settings_version = %d\nzoom_3d = %d\nhud_edges = %d\nsoft_trails = %d\n", version, zoom3d, int(hud_edges), int(soft_trails));
+		fprintf(f, "settings_version = %d\nzoom_3d = %d\nhud_edges = %d\nsoft_trails = %d\nmodel_view = %d\n", version, zoom3d, int(hud_edges), int(soft_trails), model_view);
 		fprintf(f, "scale = %d\npicture_shape = %d\nfullscreen = %d\nframe_timings = %d\nvolume = %d\narcade_mode = %d\n"
 				"background_filter = %d\nmusic_volume = %d\neffects_volume = %d\nantialiasing = %d\nshow_fps = %d\nscreen_filter = %d\nring_size = %d\nsmooth_motion = %d\npipelined_at = %d\narcade_coins = %d\nvsync = %d\nframes_in_flight = %d\n", scale, aspect,
 				int(fullscreen), int(timings), volume, int(arcade), int(smooth_bg), music, effects, aa, int(show_fps), filter, ring, int(smooth), pipelined_at, arcade_coin, vsync, frames_in_flight);
@@ -1539,6 +1542,7 @@ int main(int argc, char **argv)
 	m.set_zoom(1.0f + 0.1f * float(cfg.zoom3d));
 	m.set_hud_edges(cfg.hud_edges);
 	m.set_soft_trails(cfg.soft_trails);
+	m.set_view(cfg.model_view);
 	m.set_hud_hidden(!cfg.hud);   // (Display > HUD: drawing only)
 	m.set_smooth(true);   // the lists kept: smooth motion's pictures (cfg.smooth), and any picture drawn again (redraw)
 
@@ -3581,6 +3585,9 @@ int main(int argc, char **argv)
 		if (G.n_trail_textures) p.items.push_back({ tr::D_TRAILS, tr::D_TRAILS_HELP,
 			[&] { return on_off(cfg.soft_trails); },
 			[&](int) { cfg.soft_trails = !cfg.soft_trails; cfg_dirty = true; m.set_soft_trails(cfg.soft_trails); } });
+		p.items.push_back({ tr::D_MODELS, tr::D_MODELS_HELP,
+			[&] { const tr::text names[4] = { tr::D_MODELS_NORMAL, tr::D_MODELS_WIRE, tr::D_MODELS_UNTEXTURED, tr::D_MODELS_UNLIT }; return std::string(names[cfg.model_view]); },
+			[&](int d) { cfg.model_view = wrap(cfg.model_view + d, 4); cfg_dirty = true; m.set_view(cfg.model_view); } });
 		p.items.push_back({ tr::D_ZOOM, tr::D_ZOOM_HELP,
 			[&] { return cfg.zoom3d ? std::to_string(100 + 10 * cfg.zoom3d) + "%" : std::string(tr::OFF); },
 			[&](int d) {
