@@ -120,7 +120,11 @@ struct info
 	bool wide_mirror = false;
 	// las piezas del HUD que van a los bordes en un combate ancho (Display > HUD at the edges), cuando wide_2d dice que
 	// hay escenario
-	const hud_zone *hud_zones = nullptr; int n_hud_zones = 0;   // pantalla ancha: los lados del fondo en espejo desde el borde (sin panorama: el mapa daba un corte)
+	const hud_zone *hud_zones = nullptr; int n_hud_zones = 0;
+	// Display > Translucent trails: the textures (their place in texture memory, texx/texy as the geometrizer sets
+	// them) of the game's weapon trails, drawn blended at half over what's behind them instead of opaque (Last Bronx)
+	struct texture_at { uint16_t x, y; };
+	const texture_at *trail_textures = nullptr; int n_trail_textures = 0;   // pantalla ancha: los lados del fondo en espejo desde el borde (sin panorama: el mapa daba un corte)
 	// Arreglos de la RAM con batería guardada al cargarla (p. ej. lo que estropeó una versión anterior); true si cambió
 	bool (*fix_backup)(uint8_t *backup, size_t size) = nullptr;
 };

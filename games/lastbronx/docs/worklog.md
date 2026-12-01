@@ -284,3 +284,14 @@ Watch's review (2006-07-27). From the arcade:
   the picture's own columns mirrored at its edge (x -1 is column 0, 496 is 495). No cut; on a camera
   pan the mirrored strip moves the other way. Fighting Vipers and DOA's fights showed no cut: left as
   they were.
+
+### Translucent trails (2026-12-01)
+
+- The user's wish: the weapons' trails see-through. A trail is polygons with one texture (32x32 at
+  texx 256, texy 928, translucent: drawn where its alpha is over half, hence the grey stripes), found
+  taking polygons out by texture in one of Nagi's attacks (`LB_HIDE`, a throwaway). Display >
+  Translucent trails (`game::info::trail_textures`, on by default; settings.ini version 9): those
+  polygons blended at half over what's behind them, with the engine's blend (flicker_steady's).
+  Checked with Nagi only; another fighter's trail with another texture: one line in `TRAILS`.
+- Reported by the user: with the free camera the trail is in another plane (the game seems to build
+  it already in the camera's space). Not looked into yet.

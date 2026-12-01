@@ -42,6 +42,9 @@ const hud_zone HUD[] = {
 	{ 0, 350, 248, 384, hud_move::left },
 	{ 248, 350, 496, 384, hud_move::right },
 };
+// Display > Translucent trails: la textura de la estela de las armas (32x32 en texx 256, texy 928; translúcida: sus
+// rayas, donde su alfa pasa de la mitad), encontrada quitando polígonos por textura en un golpe de Nagi
+const info::texture_at TRAILS[] = { { 256, 928 } };
 info make()
 {
 	info g{};
@@ -52,7 +55,8 @@ info make()
 	g.roms = ROMS; g.n_roms = int(sizeof ROMS / sizeof ROMS[0]);
 	g.geo_mesh = true;
 	g.wide_mirror = true;
-	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);   // (pantalla ancha: sin panoramas, los lados del fondo en espejo)
+	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
+	g.trail_textures = TRAILS; g.n_trail_textures = 1;   // (pantalla ancha: sin panoramas, los lados del fondo en espejo)
 	g.settings = arcade_settings::eeprom_s32; g.free_play_coin = 26;
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Guard";
 	// la intro de anime de Saturn (el vídeo del jugador, assets/video/intro.mpg; dist/extra/convert-intro.sh) con su

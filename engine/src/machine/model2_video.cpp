@@ -1422,6 +1422,11 @@ void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &dr
 			}
 		}
 	}
+	if (m_soft_trails && game::get().n_trail_textures)   // Display > Translucent trails
+		for (drawn_poly &d : drawn)
+			if (d.renderer & 2)
+				for (int t = 0; t < game::get().n_trail_textures; t++)
+					if (d.extra.texx == game::get().trail_textures[t].x && d.extra.texy == game::get().trail_textures[t].y) d.extra.blend = 1;
 	static const bool no_flicker = getenv("VF2_NO_FLICKER") != nullptr;   // (tests: the game's flicker as it is)
 	if (!no_flicker) flicker_steady(drawn, frame);
 }

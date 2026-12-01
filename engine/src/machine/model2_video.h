@@ -153,6 +153,9 @@ public:
 	// it's set up (raster_state::zoom) and used only as its polygons are projected for a picture: after the clipping and
 	// the polygon count the game reads, so the game runs the same whatever it is
 	void set_zoom(float z) { m_zoom = z; }
+	// Display > Translucent trails: the polygons with game::info::trail_textures blended at half (extra.blend)
+	void set_soft_trails(bool on) { m_soft_trails = on; }
+	bool m_soft_trails = true;
 	float m_zoom = 1.0f;
 	float delay_exact() const { return float(m_delay) + m_shift; }
 	// Deferred drawing (for a host that shows only some frames): a frame's polygons are still set
