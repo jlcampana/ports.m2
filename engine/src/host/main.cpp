@@ -4376,6 +4376,8 @@ int main(int argc, char **argv)
 	};
 	auto controls_page = [&] {
 		menu_page pg{ tr::P_CONTROLS, "", {} };
+		if (G.twin_stick)   // (Virtual-On: the pad's layout is fixed, both levers on player 1's pad)
+			pg.items.push_back({ tr::CTL_TWIN, tr::CTL_TWIN_HELP, {}, {}, {} });
 		pg.items.push_back({ tr::P_PLAYER_1, tr::CTL_P1_HELP, [&] { return pad_name(0); }, {},
 							 [&] { menu.push(player_page(0)); } });
 		pg.items.push_back({ tr::P_PLAYER_2, tr::CTL_P2_HELP, [&] { return pad_name(1); }, {},
