@@ -100,6 +100,7 @@
 #include "parallel.h"
 #include "texdump.h"
 #include "../gpu/gpu3d.h"
+#include "../game/game.h"
 
 #include <bit>
 #include <chrono>
@@ -2729,6 +2730,112 @@ u32 *model2_video::geo_light_source(geo_state *geo, u32 opcode, u32 *input)
 	return input;
 }
 
+// SHARC Geometrizer environment-coordinate commands (MAME's, recovered from Last Bronx's uploaded handlers at
+// 0x20c36, 0x20c6c and 0x20c4b): 1A the mode, 1B an object drawn with UVs from its normals put through the
+// matrix (or, in mode 1, the room for them skipped), 1C those UVs written to texture RAM, where 1B's objects
+// read their texture points
+u32 *model2_video::geo_mesh_mode(geo_state *geo, u32 opcode, u32 *input)
+{
+	(void)opcode;
+	const u32 previous = geo->mesh_mode;
+	geo->mesh_mode = GEO_NEXT(input);
+	if (!geo->mesh_mode) {
+		geo->mesh_begin = 0x30100;
+		geo->mesh_texture_begin = geo->mesh_texture_start;
+	} else if (!previous)
+		geo->mesh_texture_end = geo->mesh_texture_next;
+	return input;
+}
+
+u32 *model2_video::geo_mesh_draw(geo_state *geo, u32 opcode, u32 *input)
+{
+	(void)opcode;
+	u32 address = GEO_NEXT(input);
+	const u32 header = GEO_NEXT(input);
+	const u32 object = GEO_NEXT(input);
+	const u32 count = GEO_NEXT(input);
+	auto read = [geo](u32 a) -> u32 {
+		if (a & 0x01000000) return geo->polygon_ram1[a & 0x7fff];
+		if (a & 0x00800000) return geo->polygon_rom[a & geo->polygon_rom_mask];
+		return geo->polygon_ram0[a & 0x7fff];
+	};
+	auto coordinates = [geo, &read, &address]() -> u32 {
+		const float x = u2f(read(address++));
+		const float y = u2f(read(address++));
+		const float z = u2f(read(address++));
+		// (FIX BY 9 with MODE1.TRUNC set: both axes scaled by 512)
+		float u = 1.0f - x * geo->matrix[0];
+		float v = 1.0f + x * geo->matrix[1];
+		u -= y * geo->matrix[3];
+		v += y * geo->matrix[4];
+		u -= z * geo->matrix[6];
+		v += z * geo->matrix[7];
+		return (u32(s32(u * 512.0f)) << 16) | (u32(s32(v * 512.0f)) & 0xffff);
+	};
+	auto store = [geo](u32 uv) { geo->mesh_uv[geo->mesh_current++ & 0x7fff] = uv; };   // (the SHARC's data bank, mirrored at 0x30000)
+
+	const u32 polygons = count ? count : 0xfffff;
+	if (geo->mesh_mode) {
+		address += 6;
+		for (u32 i = 0; i < polygons; ++i, address += 10) {
+			const u32 attr = read(address);
+			if (!(attr & 3)) break;
+			geo->mesh_current += (attr & 1) ? 4 : 3;
+		}
+	} else {
+		u32 first = coordinates();
+		u32 second = coordinates();
+		for (u32 i = 0; i < polygons; ++i) {
+			const u32 attr = read(address++);
+			if (!(attr & 3)) break;
+			address += 3;   // (the face's normal: not used for the environment map)
+			const u32 third = coordinates();
+			store(second);
+			store(first);
+			store(third);
+			if (attr & 1) {
+				const u32 fourth = coordinates();
+				store(fourth);
+				if (!(attr & 0x100)) { first = third; second = fourth; }
+				else if (!(attr & 0x200)) second = third;
+				else first = fourth;
+			} else {
+				address += 3;   // (the unused fourth vertex, padded)
+				if ((attr & 0x300) == 0x300) first = third;
+				else second = third;
+			}
+		}
+	}
+
+	u32 packet[] = { geo->mesh_texture_next, header, object, count };
+	geo->mesh_texture_next = geo->mesh_texture_start + 2 * (geo->mesh_current - 0x30100);
+	u32 *const end_was = m_geo_end;
+	m_geo_end = packet + 4;   // (GEO_NEXT reads the packet)
+	geo_object_data(geo, 0x00800000, packet);
+	m_geo_end = end_was;
+	return input;
+}
+
+u32 *model2_video::geo_mesh_flush(geo_state *geo, u32 opcode, u32 *input)
+{
+	(void)opcode;
+	const u32 count = (geo->mesh_texture_end - geo->mesh_texture_begin) & ~u32(1);
+	if (count) {
+		model2_3d_push(geo->raster, 4);
+		model2_3d_push(geo->raster, geo->mesh_texture_begin);
+		model2_3d_push(geo->raster, count);
+		for (u32 i = 0; i < count; ++i) {
+			const u32 word = geo->mesh_uv[(geo->mesh_begin + i / 2) & 0x7fff];
+			model2_3d_push(geo->raster, u32(s32(s16(word >> (16 * (i & 1))))));
+		}
+	}
+	geo->mesh_begin = geo->mesh_current = 0x30100;
+	geo->mesh_texture_start = geo->mesh_texture_begin = GEO_NEXT(input);
+	geo->mesh_texture_next = geo->mesh_texture_end = geo->mesh_texture_start;
+	geo->mesh_mode = 0;
+	return input;
+}
+
 /* Command 0B: Transformation Matrix Write */
 u32 *model2_video::geo_matrix_write(geo_state *geo, u32 opcode, u32 *input)
 {
@@ -3011,6 +3118,7 @@ u32 *model2_video::geo_code_jump(geo_state *geo, u32 opcode, u32 *input)
 
 u32 *model2_video::geo_process_command(geo_state *geo, u32 opcode, u32 *input, bool *end_code)
 {
+	static const bool mesh = game::get().geo_mesh;
 	switch ((opcode >> 23) & 0x1f)
 	{
 		case 0x00: input = geo_nop(geo, opcode, input);                   break;
@@ -3039,9 +3147,11 @@ u32 *model2_video::geo_process_command(geo_state *geo, u32 opcode, u32 *input, b
 		case 0x17: input = geo_mode(geo, opcode, input);                  break;
 		case 0x18: input = geo_zsort_mode(geo, opcode, input);            break;
 		case 0x19: input = geo_focal_distance(geo, opcode, input);        break;
-		case 0x1a: input = geo_light_source(geo, opcode, input);          break;
-		case 0x1b: input = geo_matrix_write(geo, opcode, input);          break;
-		case 0x1c: input = geo_translate_write(geo, opcode, input);       break;
+		// (Last Bronx's own program: 1A-1C its environment map's, MAME's m_geo_mesh. Read as a light, 1A's
+		//  words left its fighters lit by nothing but the ambient light one frame in three: a flicker)
+		case 0x1a: input = mesh ? geo_mesh_mode(geo, opcode, input) : geo_light_source(geo, opcode, input); break;
+		case 0x1b: input = mesh ? geo_mesh_draw(geo, opcode, input) : geo_matrix_write(geo, opcode, input); break;
+		case 0x1c: input = mesh ? geo_mesh_flush(geo, opcode, input) : geo_translate_write(geo, opcode, input); break;
 		case 0x1d: input = geo_code_upload(geo, opcode, input);           break;
 		case 0x1e: input = geo_code_jump(geo, opcode, input);             break;
 		case 0x1f: input = geo_end(geo, opcode, input); *end_code = true; break;

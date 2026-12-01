@@ -417,6 +417,10 @@ private:
 	u32 *geo_lod( geo_state *geo, u32 opcode, u32 *input );
 	u32 *geo_code_upload( geo_state *geo, u32 opcode, u32 *input );
 	u32 *geo_code_jump( geo_state *geo, u32 opcode, u32 *input );
+	// (Last Bronx, game::info::geo_mesh: its uploaded SHARC program's 1A-1C, the environment map's UVs)
+	u32 *geo_mesh_mode( geo_state *geo, u32 opcode, u32 *input );
+	u32 *geo_mesh_draw( geo_state *geo, u32 opcode, u32 *input );
+	u32 *geo_mesh_flush( geo_state *geo, u32 opcode, u32 *input );
 	// geo code drawing paths
 	void geo_parse_np_ns( geo_state *geo, u32 *input, u32 count );
 	void geo_parse_np_s( geo_state *geo, u32 *input, u32 count );
@@ -667,6 +671,15 @@ struct model2_video::geo_state
 	texture_parameter   texture_parameters[32];     // Texture parameters
 	u32                 polygon_ram0[0x8000];       // Fast Polygon RAM pointer
 	u32                 polygon_ram1[0x8000];       // Slow Polygon RAM pointer
+	// the environment map (MAME's geo_mesh_*, Last Bronx): the UVs worked out by 1B, sent to texture RAM by 1C
+	u32                 mesh_begin = 0x30100;
+	u32                 mesh_current = 0x30100;
+	u32                 mesh_texture_start = 0x80c000;
+	u32                 mesh_texture_begin = 0x80c000;
+	u32                 mesh_texture_next = 0x80c000;
+	u32                 mesh_texture_end = 0x80c000;
+	u32                 mesh_mode = 0;
+	u32                 mesh_uv[0x8000]{};
 	model2_video *      state = nullptr;
 };
 

@@ -259,3 +259,18 @@ Watch's review (2006-07-27). From the arcade:
   9-entry tables at 0x5040b0/0x5040c0 belong to the records screen, not the select.
 - Checked in vf2run and the game: the "?" place, Red Eye's head, name and model at the select, back to
   Kurosawa, the fight as Red Eye.
+
+### The fighters' flicker: the environment map's commands (2026-12-01)
+
+- Reported by the user: the fighters flicker (Nagi, and Tommy on stage 1). Measured: one frame in
+  three a fighter is ~15% darker (game frames 1956, 1959, 1962...; not in MAME 0.289's frames).
+- The cause: Last Bronx uploads its own SHARC program, in which commands 1A-1C are the environment
+  map's (MAME's `m_geo_mesh`, set only for lastbrnx: `geo_mesh_mode`, `geo_mesh_draw`,
+  `geo_mesh_flush`, recovered from the handlers at 0x20c36, 0x20c6c and 0x20c4b). We read 1A as a
+  light: its words (1, a small one, 3) as floats left the objects after it lit by the ambient
+  light alone. `game::info::geo_mesh` was there (game.cpp sets it) but nothing read it; never in
+  Last Bronx's own copy of the engine either.
+- Ported from MAME's model2_v.cpp: 1B works out each vertex's UV from its normal through the
+  matrix and draws the object with them as its texture points; 1C writes them to texture RAM.
+  The mesh state lives in `geo_state` (rollback and smooth motion copy it). Checked on the GPU
+  and the CPU: Tommy's brightness now follows the animation (65-68), no frame in three.
