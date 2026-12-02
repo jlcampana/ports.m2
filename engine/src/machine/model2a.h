@@ -27,6 +27,7 @@
 #include "scsp.h"
 #include "state_io.h"
 #include "prot0229.h"
+#include "prot5881.h"
 #include "../../third_party/mame/m68000/m68000.h"
 #include "hud_names.h"
 #include <array>
@@ -571,6 +572,7 @@ private:
 	i960_device m_cpu;
 	std::unique_ptr<i960rec::runtime> m_rec;
 	prot0229 m_prot0229;   // (Dead or Alive: game::info::prot_0229)
+	prot5881 m_prot5881;   // (Dynamite Cop: game::info::prot_5881)
 	bool m_ram_free_play = false;   // (arcade_settings::ram_coin: partida gratis, puesta cada frame)
 	i960rec::native_stats m_native_stats;
 	void map_plain_pages(i960rec::runtime &r);

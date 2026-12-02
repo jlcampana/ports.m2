@@ -205,3 +205,13 @@
   same picture). Sonic the Fighters (a ring, a lamp post and its arena's floor stay) and Virtual-On (no floor) aren't
   on yet. `VF2_OBA_LOG=file`: every 30th frame's objects (model address, count, place).
 
+
+- **Dynamite Cop** (2026-12-02, the user's wish; `games/dynamitecop`): the first beat 'em up, on Model 2A or 2B.
+  - **315-5881** (`src/machine/prot5881.*`, `game::info::prot_5881` its key): MAME's device as it is (its tables and
+    decryption copied by script from `315-5881_crypt.cpp`), with `model2_5881_mem`'s map: RAM at 0x01d80000, the chip's
+    16-bit ports at 0x01d90000 (`iomap_le`); its state saved in its own section (`sane()` checks its indices).
+  - `eeprom_block` also takes AM1's block (`eeprom_layout::crc16`, `coin_add`, `free_at`, `copy_from`; Virtual-On's
+    unchanged, checked with `--free-play`).
+  - `game::info::guard_plain`: the third button's name alone (Dynamite Cop's Jump isn't a guard).
+  - `random_fighter.cpp`: the bounds checks no longer wrap round (`a + n <= size` with `a` read from another game's
+    program near 0xffffffff: Dynamite Cop's game binary crashed at start).

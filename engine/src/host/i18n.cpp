@@ -51,7 +51,7 @@ struct tables
 					named.push_back(std::move(x));
 					v[id] = named.back().c_str();
 				}
-				named.push_back(name + " (" + guard + ")");
+				named.push_back(g.guard_plain ? name : name + " (" + guard + ")");
 				v[ids::CTL_GUARD] = named.back().c_str();
 			}
 		// el nombre del juego, su zip y su set de MAME (game::get()) en todos los idiomas

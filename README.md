@@ -19,6 +19,8 @@ window, Vulkan 3D through SDL_GPU, gamepads, the in-game menu, widescreen) comes
 | Fighting Vipers | [games/fvipers](games/fvipers) | `fvipers` | tags `fvipers-v*` |
 | Dead or Alive | [games/doa](games/doa) | `doa` | tags `doa-v*` |
 | Last Bronx | [games/lastbronx](games/lastbronx) | `lastbrnx` | tags `lastbronx-v*` |
+| Virtual-On | [games/virtualon](games/virtualon) | `von` | tags `virtualon-v*` |
+| Dynamite Cop | [games/dynamitecop](games/dynamitecop) | `dynamcop` | tags `dynamitecop-v*` |
 
 Every [release](https://github.com/jlcampana/ports.m2/releases) has a Steam Deck package and a
 generic Linux one; each game's README tells which ROMs it needs and how to install it. Earlier
@@ -42,7 +44,7 @@ ports.doa, ports.lastbronx.
 ## Building a game
 
 ```sh
-cd games/sonicfighters                  # or fvipers, doa, lastbronx
+cd games/sonicfighters                  # or fvipers, doa, lastbronx, virtualon, dynamitecop
 ../../engine/tools/linux/deps.sh        # once: compiler, SDL3, FreeType...
 ../../engine/tools/linux/build.sh       # build/bin/<game> for this PC
 ../../engine/tools/deck/deps.sh         # once: podman and the Steam Runtime build image

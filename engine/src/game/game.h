@@ -79,7 +79,14 @@ enum class arcade_settings {
 // coin_at2: a second byte the test mode writes the same setting to (Virtual-On's 0x2a; the game reads that one), 0 none
 // ram_image: the game's copy of the EEPROM in its work RAM (the same offsets), whose coin bytes free play also writes
 // every frame (Virtual-On: 0x502400; it plays by that copy), 0 none
-struct eeprom_layout { const char *head; uint32_t crc_table; int sum_at, data_from, data_len, copy, coin_at, coin_at2 = 0; uint32_t ram_image = 0; };
+// copy_from: where the block that's repeated at copy starts (Virtual-On 0: the whole of it); coin_add: the coin setting
+// as stored (from 1 in AM3's, from 0 in AM1's); free_at: a byte that's 1 with FREE PLAY and 0 otherwise (AM1's), 0:
+// none; crc16: the sum is AM1's (Dynamite Cop: CRC-16 0x1021 bit by bit from 0xdebdeb00, 8 more shifts, the high half)
+// instead of AM3's (the table's)
+struct eeprom_layout {
+	const char *head; uint32_t crc_table; int sum_at, data_from, data_len, copy, coin_at, coin_at2 = 0; uint32_t ram_image = 0;
+	int copy_from = 0, coin_add = 1, free_at = 0; bool crc16 = false;
+};
 
 struct info
 {
@@ -103,11 +110,14 @@ struct info
 	// la placa
 	bool geo_mesh = false;    // MAME m_geo_mesh (Last Bronx)
 	bool prot_0229 = false;   // protección 317-0229 (Dead or Alive)
+	uint32_t prot_5881 = 0;   // el cifrado 315-5881, su clave (Dynamite Cop: 0x2c2a4a93); 0, sin él
 	// botones del juego (Punch, Kick, Guard...), los bits 0x01, 0x02, 0x04 de IN1/IN2
 	const char *buttons[3];
 	// el nombre del botón de guardia en el juego, si no es Guard (Sonic the Fighters: "Barrier"): la pantalla de
 	// controles dice "Barrier (Guard)" y "Barrier + Punch"...; nullptr: Guard
 	const char *guard_name = nullptr;
+	// el tercer botón no es de guardia (Dynamite Cop: Jump): guard_name a secas, sin "(Guard)"
+	bool guard_plain = false;
 	// doble palanca (Virtual-On): un solo jugador con dos palancas, la izquierda en IN1 y la derecha en IN2 (cada una
 	// con disparo 0x01 y turbo 0x02). El mando del jugador 1 las lleva las dos: stick izquierdo o cruceta y stick derecho,
 	// LT/RT los disparos y LB/RB los turbos; en el teclado, las teclas del jugador 1 la izquierda y las del 2 la derecha.

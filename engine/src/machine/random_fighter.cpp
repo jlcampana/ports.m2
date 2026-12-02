@@ -318,8 +318,9 @@ public:
 	const u8 *at0(u32 a, u32 n) const   // (as loaded: the part kept, else zeros)
 	{
 		static const u8 none[4] = {};
-		if (a + n <= prog0.size()) return &prog0[a];
-		if (a >= 0x02000000 && a - 0x02000000 + n <= data0.size()) return &data0[a - 0x02000000];
+		// (sin que a + n dé la vuelta: en otro programa que el de VF2 los punteros leídos pueden ser cualquier cosa)
+		if (a < prog0.size() && prog0.size() - a >= n) return &prog0[a];
+		if (a >= 0x02000000 && a - 0x02000000 < data0.size() && data0.size() - (a - 0x02000000) >= n) return &data0[a - 0x02000000];
 		return none;
 	}
 	u32 rd0(u32 a) const { u32 v; memcpy(&v, at0(a, 4), 4); return v; }
@@ -500,7 +501,7 @@ void random_fighters::snapshot()
 	}
 	known = known && worn_limit <= WORN_COPY;
 	for (int b = 0; b < 13; b++)
-		for (u32 a = rd0(COMMANDS + 4 * u32(b)); a + 7 <= prog0.size() && prog0[a] == 0x0e && disp[b].size() < 200; a += 7)
+		for (u32 a = rd0(COMMANDS + 4 * u32(b)); a < prog0.size() && prog0.size() - a >= 7 && prog0[a] == 0x0e && disp[b].size() < 200; a += 7)
 			disp[b].push_back({ u16(prog0[a + 1] | prog0[a + 2] << 8), rd0(a + 3) });
 	if (getenv("VF2_RANDLOG")) fprintf(stderr, "random fighters: tables crc %08x%s\n", crc, known ? "" : " (not the program known)");   // TESTONLY
 }

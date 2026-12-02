@@ -28,16 +28,20 @@ Its versions are tags `<GAME_TAG>-vX.Y.Z`; the builds take the latest one (witho
   MAME sets; the ROM folder is searched for them when the game's own zip isn't there, and the version
   chosen in Menu > Arcade settings > Version is loaded from them (or from a merged zip) by CRC; the
   choice (`game_version` in settings.ini) starts the game again.
-- Board: `geo_mesh` (Last Bronx), `prot_0229` (Dead or Alive).
+- Board: `geo_mesh` (Last Bronx), `prot_0229` (Dead or Alive), `prot_5881` (the 315-5881 encryption's key:
+  Dynamite Cop; `src/machine/prot5881.*`, MAME's device at 0x01d80000-0x01d9ffff).
 - Display: `training_room` (Display > Stage: the engine's training room, checked in the game).
-- Controls: `twin_stick` (Virtual-On): one player with two levers, IN1 the left and IN2 the right;
+- Controls: `guard_name` (the third button's name; `guard_plain`: it isn't a guard at all, Dynamite Cop's
+  Jump), `twin_stick` (Virtual-On): one player with two levers, IN1 the left and IN2 the right;
   player 1's pad drives both (its two sticks, LT/RT the shots, LB/RB the turbos), the keyboard's
   player 1 and 2 keys the left and right lever.
 - Arcade settings: `backup_vf2` (AM2's block at 0x3300 of backup RAM with CRC-16: VF2, Sonic the
   Fighters, Fighting Vipers), `eeprom_s32` (the 93C46 "S32Ai!" block: Last Bronx) or `ram_coin` (a byte
   of the game's RAM copy, written every frame: Dead or Alive), `eeprom_block` (an AM3 block in the
   EEPROM described by `eeprom`: its header, its sum's place and range, its copy, the coin byte;
-  the sum's table found in the program when `crc_table` is 0: Virtual-On), `free_play_coin` (the coin
+  the sum's table found in the program when `crc_table` is 0: Virtual-On; or AM1's, `crc16`: a bitwise
+  CRC-16, the coin setting from 0 (`coin_add`), a FREE PLAY byte (`free_at`), the block repeated from
+  `copy_from`: Dynamite Cop), `free_play_coin` (the coin
   setting that is FREE PLAY) and `assign_end`. The engine uses them for Free play (the PC way of
   playing); everything else is in the game's own test mode (Menu > Arcade > Service menu).
 - Extras: `options` (saved in settings.ini by key), `frame(model2a&, values)` at the start of every

@@ -403,6 +403,13 @@ static u32 block_table(const std::vector<u8> &rom, const game::eeprom_layout &e)
 
 static u16 block_sum(const std::vector<u8> &rom, const u16 *cells, const game::eeprom_layout &e)
 {
+	if (e.crc16) {   // (AM1's, Dynamite Cop 0x4c280: each byte into the low 8 bits, 8 shifts with 0x10210000 out of the top)
+		u32 g0 = 0xdebdeb00;
+		auto shift8 = [&] { for (int k = 0; k < 8; k++) g0 = g0 & 0x80000000u ? (g0 << 1) + 0x10210000u : g0 << 1; };
+		for (int i = 0; i < e.data_len; i++) { g0 = (g0 & 0xffffff00u) + ee_byte(cells, e.data_from + i); shift8(); }
+		shift8();
+		return u16(g0 >> 16);
+	}
 	const u32 t = block_table(rom, e);
 	auto table = [&](u32 i) { const u32 a = t + i * 2; return t && a + 1 < rom.size() ? u32(rom[a] | rom[a + 1] << 8) : 0u; };
 	u32 g0 = 0xdebdeb00;
@@ -420,20 +427,24 @@ static bool block_valid(const std::vector<u8> &rom, const u16 *cells, const game
 static int block_coin(const std::vector<u8> &rom, const u16 *cells)
 {
 	const game::eeprom_layout &e = game::get().eeprom;
-	return block_valid(rom, cells, e) ? int(ee_byte(cells, e.coin_at2 ? e.coin_at2 : e.coin_at)) - 1 : -1;
+	return block_valid(rom, cells, e) ? int(ee_byte(cells, e.coin_at2 ? e.coin_at2 : e.coin_at)) - e.coin_add : -1;
 }
 
 static bool block_set_coin(const std::vector<u8> &rom, u16 *cells, int v)
 {
 	const game::eeprom_layout &e = game::get().eeprom;
-	if (!block_valid(rom, cells, e) || v < 0 || v > 0xfe) return false;
-	if (ee_byte(cells, e.coin_at) == v + 1 && (!e.coin_at2 || ee_byte(cells, e.coin_at2) == v + 1)) return false;
-	ee_set(cells, e.coin_at, u8(v + 1));
-	if (e.coin_at2) ee_set(cells, e.coin_at2, u8(v + 1));
+	const int c = v + e.coin_add;
+	const u8 fp = v == model2a::coin_free_play();
+	if (!block_valid(rom, cells, e) || v < 0 || c > 0xff) return false;
+	if (ee_byte(cells, e.coin_at) == c && (!e.coin_at2 || ee_byte(cells, e.coin_at2) == c) && (!e.free_at || ee_byte(cells, e.free_at) == fp))
+		return false;
+	ee_set(cells, e.coin_at, u8(c));
+	if (e.coin_at2) ee_set(cells, e.coin_at2, u8(c));
+	if (e.free_at) ee_set(cells, e.free_at, fp);   // (AM1's: the test mode sets it with FREE PLAY)
 	const u16 sum = block_sum(rom, cells, e);
 	ee_set(cells, e.sum_at, u8(sum));
 	ee_set(cells, e.sum_at + 1, u8(sum >> 8));
-	for (int b = 0; b < e.copy; b++) ee_set(cells, b + e.copy, ee_byte(cells, b));   // (la copia, entera)
+	for (int b = e.copy_from; b < e.copy; b++) ee_set(cells, b - e.copy_from + e.copy, ee_byte(cells, b));   // (la copia, entera)
 	return true;
 }
 
@@ -866,6 +877,8 @@ void model2a::reset()
 {
 	render_wait();
 	m_prot0229.reset();
+	m_prot5881.reset();
+	m_prot5881.set_key(game::get().prot_5881);
 	m_snd_queue.clear();
 	m_snd_next = 0;
 	m_cur_2d.reset();   // (what was kept for drawing pictures again belongs to the run before)
@@ -1113,6 +1126,10 @@ template <class IO> void model2a::state(IO &io)
 	attos(io, m_link_t0);
 	io.pod(m_link_delivered); io.pod(m_link_in_step); io.pod(m_link_byte);
 	io.pod(m_m2comm_cn); io.pod(m_m2comm_fg);
+	if (game::get().prot_5881) {
+		io.section("315-5881");
+		m_prot5881.state(io);
+	}
 	if (random_fighters_on()) {   // (online: on on both sides or neither, from the host's blob)
 		io.section("random fighters");
 		random_state(io);
@@ -1145,6 +1162,7 @@ bool model2a::state_sane() const
 		// or the timer fires for ever without the CPUs running; found by fuzzing)
 		if (t.enabled && (t.expire > m_base + most || t.period > most || (t.period && t.period < AS_PER_SEC / 1000000))) return false;
 	if (!m_timer[T_VBLANK_START].enabled) return false;
+	if (!m_prot5881.sane()) return false;
 	for (const cpu_sched &c : m_sched)   // (and each CPU's time its whole cycles, as it only ever moves: else a slice short of
 		// a cycle can't be run and the scheduler goes round for ever; found by fuzzing)
 		if (c.local > m_base + most || c.local + most < m_base || c.local != atime(c.cycles) * c.period) return false;
@@ -1833,6 +1851,7 @@ template <typename W> static void write16_halves(u32 data, u32 mem_mask, W w)
 u32 model2a::dev_read(u32 a, u32 mem_mask)
 {
 	if (game::get().prot_0229 && m_prot0229.covers(a)) return m_prot0229.read(a, mem_mask);   // (Dead or Alive)
+	if (game::get().prot_5881 && m_prot5881.covers(a)) return m_prot5881.read(a, mem_mask);   // (Dynamite Cop)
 	// geometrizer
 	if (a >= 0x00800000 && a < 0x00804000) {
 		if (a - 0x00800000 == 0x2008) return m_geo_write_start;
@@ -1951,6 +1970,7 @@ u32 model2a::dev_read(u32 a, u32 mem_mask)
 void model2a::dev_write(u32 a, u32 data, u32 mem_mask)
 {
 	if (game::get().prot_0229 && m_prot0229.covers(a)) { m_prot0229.write(a, data, mem_mask); return; }   // (Dead or Alive)
+	if (game::get().prot_5881 && m_prot5881.covers(a)) { m_prot5881.write(a, data, mem_mask); return; }   // (Dynamite Cop)
 	if (a >= 0x00800000 && a < 0x00804000) {   // geo_w: the geometrizer's command port (no 3D yet)
 		const u32 address = a - 0x00800000;
 		if (address < 0x1000) {

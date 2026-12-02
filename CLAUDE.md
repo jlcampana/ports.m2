@@ -55,6 +55,7 @@ a cada pieza.
 | Dead or Alive | `games/doa` | `doa-v*` | 37548 | `doa.zip` (2B Rev. C; también doab, doaa, doaab, doaae) |
 | Last Bronx | `games/lastbronx` | `lastbronx-v*` | 5245248 | `lastbrnx.zip` |
 | Virtual-On | `games/virtualon` | `virtualon-v*` | 38099 | `von.zip` (Export) |
+| Dynamite Cop | `games/dynamitecop` | `dynamitecop-v*` | 37870 | `dynamcop.zip` (2A Export; también dyndeka2, dynamcopb, dyndeka2b) |
 
 ROMs: `/run/media/pandi/Roms/isos.ports/model2/` (Last Bronx: `/run/media/pandi/Roms/isos.ports/lastbrox/`).
 MAME 0.289 con sets completos en `/run/media/pandi/Roms/fullsets/mame/MAME 0.289 ROMs (non-merged)/`
