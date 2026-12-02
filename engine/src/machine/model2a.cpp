@@ -420,18 +420,50 @@ static bool block_valid(const std::vector<u8> &rom, const u16 *cells, const game
 static int block_coin(const std::vector<u8> &rom, const u16 *cells)
 {
 	const game::eeprom_layout &e = game::get().eeprom;
-	return block_valid(rom, cells, e) ? int(ee_byte(cells, e.coin_at)) - 1 : -1;
+	return block_valid(rom, cells, e) ? int(ee_byte(cells, e.coin_at2 ? e.coin_at2 : e.coin_at)) - 1 : -1;
 }
 
 static bool block_set_coin(const std::vector<u8> &rom, u16 *cells, int v)
 {
 	const game::eeprom_layout &e = game::get().eeprom;
-	if (!block_valid(rom, cells, e) || v < 0 || v > 0xfe || ee_byte(cells, e.coin_at) == v + 1) return false;
+	if (!block_valid(rom, cells, e) || v < 0 || v > 0xfe) return false;
+	if (ee_byte(cells, e.coin_at) == v + 1 && (!e.coin_at2 || ee_byte(cells, e.coin_at2) == v + 1)) return false;
 	ee_set(cells, e.coin_at, u8(v + 1));
+	if (e.coin_at2) ee_set(cells, e.coin_at2, u8(v + 1));
 	const u16 sum = block_sum(rom, cells, e);
 	ee_set(cells, e.sum_at, u8(sum));
 	ee_set(cells, e.sum_at + 1, u8(sum >> 8));
 	for (int b = 0; b < e.copy; b++) ee_set(cells, b + e.copy, ee_byte(cells, b));   // (la copia, entera)
+	return true;
+}
+
+// (the same block in backup RAM, byte by byte: game::info::backup_block)
+static u16 bytes_sum(const std::vector<u8> &rom, const u8 *b, const game::eeprom_layout &e)
+{
+	const u32 t = block_table(rom, game::get().eeprom);
+	auto table = [&](u32 i) { const u32 a = t + i * 2; return t && a + 1 < rom.size() ? u32(rom[a] | rom[a + 1] << 8) : 0u; };
+	u32 g0 = 0xdebdeb00;
+	for (int i = 0; i < e.data_len; i++) g0 = ((g0 + b[e.data_from + i]) << 8) ^ (table(g0 >> 24) << 16);
+	g0 = (g0 << 8) ^ (table(g0 >> 24) << 16);
+	return u16(g0 >> 16);
+}
+
+static bool bytes_valid(const std::vector<u8> &rom, const std::vector<u8> &b, const game::eeprom_layout &e)
+{
+	const size_t n = strlen(e.head);
+	if (b.size() < size_t(e.copy) * 2 || memcmp(b.data(), e.head, n) != 0) return false;
+	return bytes_sum(rom, b.data(), e) == u16(b[size_t(e.sum_at)] | b[size_t(e.sum_at) + 1] << 8);
+}
+
+static bool bytes_set_coin(const std::vector<u8> &rom, std::vector<u8> &b, const game::eeprom_layout &e, int v)
+{
+	if (!bytes_valid(rom, b, e)) return false;
+	if (b[size_t(e.coin_at)] == v + 1 && (!e.coin_at2 || b[size_t(e.coin_at2)] == v + 1)) return false;
+	b[size_t(e.coin_at)] = u8(v + 1);
+	if (e.coin_at2) b[size_t(e.coin_at2)] = u8(v + 1);
+	const u16 sum = bytes_sum(rom, b.data(), e);
+	b[size_t(e.sum_at)] = u8(sum); b[size_t(e.sum_at) + 1] = u8(sum >> 8);
+	for (int i = 0; i < e.copy; i++) b[size_t(e.copy + i)] = b[size_t(i)];   // (la copia, entera)
 	return true;
 }
 
@@ -445,7 +477,11 @@ int model2a::coin_setting() const
 	case game::arcade_settings::eeprom_s32: { const int v = lb_get(lb_setting::coin_table); return v < 0 ? -1 : v - 1; }
 	case game::arcade_settings::backup_vf2: return settings_from(m_backup) ? int(m_backup[SETTINGS_COIN]) : -1;
 	case game::arcade_settings::ram_coin: return m_ram_free_play ? coin_free_play() : int(m_workram[((program().coin_ram ? program().coin_ram : game::get().coin_ram) - 0x500000) & 0xfffff]);
-	case game::arcade_settings::eeprom_block: return block_coin(m_rom, m_eeprom.cells);
+	case game::arcade_settings::eeprom_block: {
+		const game::eeprom_layout &bb = game::get().backup_block;
+		if (bb.head && bytes_valid(m_rom, m_backup, bb)) return int(m_backup[size_t(bb.coin_at2 ? bb.coin_at2 : bb.coin_at)]) - 1;   // (the one the game reads)
+		return block_coin(m_rom, m_eeprom.cells);
+	}
 	default: return -1;
 	}
 }
@@ -453,7 +489,11 @@ int model2a::coin_setting() const
 bool model2a::set_coin_setting(int v)
 {
 	if (game::get().settings == game::arcade_settings::eeprom_s32) return lb_set(lb_setting::coin_table, v + 1);   // Last Bronx: en la EEPROM
-	if (game::get().settings == game::arcade_settings::eeprom_block) return block_set_coin(m_rom, m_eeprom.cells, v);   // Virtual-On
+	if (game::get().settings == game::arcade_settings::eeprom_block) {   // Virtual-On: the EEPROM's and backup RAM's copy
+		const bool a = block_set_coin(m_rom, m_eeprom.cells, v);
+		const bool b = game::get().backup_block.head && v >= 0 && v <= 0xfe && bytes_set_coin(m_rom, m_backup, game::get().backup_block, v);
+		return a || b;
+	}
 	if (game::get().settings == game::arcade_settings::ram_coin) {   // (cada frame en run_frame; la EEPROM, como esté)
 		const bool f = v == coin_free_play();
 		if (f == m_ram_free_play) return false;
@@ -1541,6 +1581,11 @@ void model2a::run_frame()
 	}
 	if (game::get().frame) game::get().frame(*this, m_options);   // (ports.m2: los Extras del juego)
 	if (m_ram_free_play && game::get().settings == game::arcade_settings::ram_coin) write_byte(program().coin_ram ? program().coin_ram : game::get().coin_ram, u8(coin_free_play()));
+	if (game::get().settings == game::arcade_settings::eeprom_block && game::get().eeprom.ram_image && free_play()) {   // (Virtual-On: its RAM copy too)
+		const game::eeprom_layout &e = game::get().eeprom;
+		write_byte(e.ram_image + u32(e.coin_at), u8(coin_free_play() + 1));
+		if (e.coin_at2) write_byte(e.ram_image + u32(e.coin_at2), u8(coin_free_play() + 1));
+	}
 	while (m_frame_number == f) timeslice();
 	if (game::get().frame_after) game::get().frame_after(*this, m_options);   // (ports.m2: los Extras del juego)
 	m_in1 = in_were[0]; m_in2 = in_were[1]; m_sw = sw_was;

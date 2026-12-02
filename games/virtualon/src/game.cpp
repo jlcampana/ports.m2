@@ -46,7 +46,12 @@ info make()
 	// sobre 0x0c-0x31, la copia en 0x3c; COIN/CREDIT SETTING en 0x24 (#27 FREE PLAY). Encontrados cambiando el
 	// ajuste en el modo test y comparando la EEPROM; la tabla de la suma se busca en el programa
 	g.settings = arcade_settings::eeprom_block; g.free_play_coin = 26;
-	g.eeprom = { "SEGAMSB4", 0, 0x08, 0x0c, 38, 0x3c, 0x24 };
+	// (COIN/CREDIT SETTING: the test mode writes it to 0x24 and 0x2a; the game plays by 0x2a's. Found setting #3 in
+	// the test mode, leaving it and comparing the EEPROM; the sum checked against the game's)
+	g.eeprom = { "SEGAMSB4", 0, 0x08, 0x0c, 38, 0x3c, 0x24, 0x2a, 0x502400 };
+	g.start_coin = true;
+	// (and its copy in backup RAM, the one the game reads while it's good: its sum found by trying every range)
+	g.backup_block = { "SEGA.AM#3.VRON.", 0, 0x14, 0x16, 34, 0x20c, 0x2a, 0x30 };
 	return g;
 }
 }

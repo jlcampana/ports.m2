@@ -27,6 +27,17 @@
   In a fight a frame runs in ~5 ms and draws in ~2 ms at 2x on the i5-6500 (Last Bronx: ~2.8 ms).
 - `unmapped accesses: w01400000`: the game writes there (~1 a frame); MAME doesn't map it either.
 
+- **Start did nothing (reported by the user, 2026-12-02; not their Xbox pad's fault): free play wasn't set.** The
+  test mode writes COIN/CREDIT SETTING to two bytes of the EEPROM block, 0x24 and 0x2a (the game reads 0x2a), and the
+  game works with a copy of the block in backup RAM ("SEGA.AM#3.VRON.": the same sum over 0x16-0x37 at 0x14, the
+  setting at 0x2a and 0x30, the block again at 0x20c) and one in work RAM (0x502400, as the EEPROM). Found setting #3 in
+  the test mode (m2run's script: `test`, `service`) and comparing the dumps; the backup's sum by trying every range.
+  Free play now writes all three (`eeprom_layout::coin_at2`, `ram_image`, `game::info::backup_block`): the test mode
+  shows #27 FREE PLAY. Even so the game starts only on a credit (a coin goes straight to MACHINE SELECT, FREE PLAY or
+  not; the attract still says INSERT COIN(S)): the PC way, Start inserts a coin as well (`game::info::start_coin`).
+  Checked with a virtual pad on a new data folder: Start, then the fight.
+- `VF2_PAD_LOG=1`: the game logs every pad button and hat as SDL gives it (raw and mapped), and the window's focus.
+
 ### Next
 
 - "GO AGAINST OTHER PLAYER!" in the attract (the link's): an Extras option to hide it?

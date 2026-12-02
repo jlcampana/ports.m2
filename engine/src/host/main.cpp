@@ -671,7 +671,8 @@ hotkey read_inputs(model2a &m, SDL_Gamepad *pads[2], pad_state ps[2], const play
 		}
 		if (st.coin_frames > 0) { in[0] |= coin_bit; st.coin_frames--; }
 		if (st.start_delay >= 0 && st.start_delay-- == 0) st.start_frames = 6;
-		if (st.start_frames > 0) { in[0] |= start_bit; st.start_frames--; }
+		static const bool start_coin = G.start_coin;   // (Virtual-On: a credit starts the game; the PC way, Start is a coin)
+		if (st.start_frames > 0) { in[0] |= start_bit; if (start_coin && g_pc_mode) in[0] |= coin_bit; st.start_frames--; }
 		if (start_held && !g_pc_mode) in[0] |= start_bit;
 	}
 	static bool down_was, start_was, in_test;
@@ -5347,6 +5348,14 @@ int main(int argc, char **argv)
 			// (a Mac's open-URL event, as SDL gives it: a link from the web, the game running or just started by it)
 			if (e.type == SDL_EVENT_DROP_FILE && e.drop.data && links::is_link(e.drop.data)) arg_link = std::string(e.drop.data).substr(0, 64);
 			if (e.type == SDL_EVENT_JOYSTICK_ADDED) give_unknown_sticks();   // (a gamepad's added event follows for one given a layout)
+			static const bool pad_log = getenv("VF2_PAD_LOG") != nullptr;   // (a player's pad that does nothing: what it sends)
+			if (pad_log) {
+				if (e.type == SDL_EVENT_JOYSTICK_BUTTON_DOWN) fprintf(stderr, "pad log: joystick %u button %d\n", unsigned(e.jbutton.which), e.jbutton.button);
+				if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) fprintf(stderr, "pad log: gamepad %u %s\n", unsigned(e.gbutton.which), SDL_GetGamepadStringForButton(SDL_GamepadButton(e.gbutton.button)));
+				if (e.type == SDL_EVENT_JOYSTICK_HAT_MOTION && e.jhat.value) fprintf(stderr, "pad log: joystick %u hat %d\n", unsigned(e.jhat.which), e.jhat.value);
+				if (e.type == SDL_EVENT_GAMEPAD_ADDED) fprintf(stderr, "pad log: gamepad added %u %s\n", unsigned(e.gdevice.which), SDL_GetGamepadNameForID(e.gdevice.which));
+				if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED || e.type == SDL_EVENT_WINDOW_FOCUS_LOST) fprintf(stderr, "pad log: window focus %s\n", e.type == SDL_EVENT_WINDOW_FOCUS_GAINED ? "gained" : "lost");
+			}
 			if (e.type == SDL_EVENT_WINDOW_MOVED || e.type == SDL_EVENT_WINDOW_RESIZED || e.type == SDL_EVENT_WINDOW_MAXIMIZED ||
 				e.type == SDL_EVENT_WINDOW_RESTORED)
 				window_moved = true;

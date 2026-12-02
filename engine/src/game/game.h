@@ -76,7 +76,10 @@ enum class arcade_settings {
 // eeprom_block: dónde está cada cosa (bytes de la EEPROM). La suma es la rutina de AM3 que usa Last Bronx (semilla
 // 0xdebdeb00, la tabla de 256 palabras en la ROM del programa), sobre data_len bytes desde data_from; el bloque
 // entero se repite en copy. coin_at: COIN/CREDIT SETTING, de 1 (#1) en adelante.
-struct eeprom_layout { const char *head; uint32_t crc_table; int sum_at, data_from, data_len, copy, coin_at; };
+// coin_at2: a second byte the test mode writes the same setting to (Virtual-On's 0x2a; the game reads that one), 0 none
+// ram_image: the game's copy of the EEPROM in its work RAM (the same offsets), whose coin bytes free play also writes
+// every frame (Virtual-On: 0x502400; it plays by that copy), 0 none
+struct eeprom_layout { const char *head; uint32_t crc_table; int sum_at, data_from, data_len, copy, coin_at, coin_at2 = 0; uint32_t ram_image = 0; };
 
 struct info
 {
@@ -110,12 +113,19 @@ struct info
 	// LT/RT los disparos y LB/RB los turbos; en el teclado, las teclas del jugador 1 la izquierda y las del 2 la derecha.
 	// El mando del jugador 2 no se usa.
 	bool twin_stick = false;
+	// a credit starts the game at once, without Start (Virtual-On: inserting a coin goes to MACHINE SELECT, FREE PLAY or
+	// not): the PC way, Start inserts a coin too
+	bool start_coin = false;
 	// pantalla ancha: un viewport de al menos este ancho (de 496) se ensancha (Hor+)
 	int wide_min_width = 490;
 	arcade_settings settings = arcade_settings::none;
 	int free_play_coin = 26;          // el ajuste de monedas (desde 0) que es FREE PLAY (VF2: 25; Last Bronx: 26, #27)
 	uint8_t assign_end = 0x5d;
 	eeprom_layout eeprom{};           // eeprom_block: su formato
+	// eeprom_block: el juego trabaja con una copia de esos ajustes en la RAM con batería, con su propio bloque (la misma
+	// suma; Virtual-On: "SEGA.AM#3.VRON.", la suma en 0x14 de 0x16-0x37, el ajuste en 0x2a y 0x30, el bloque repetido
+	// en 0x20c), y es la que lee al arrancar mientras esté bien: el ajuste se escribe en las dos (head nullptr: ninguna)
+	eeprom_layout backup_block{};
 	uint32_t coin_ram = 0;            // ram_coin: la dirección del byte        // backup_vf2: el bloque GAME ASSIGNMENT va de 0x3340 a 0x3300 + esto (VF2 0x5d)
 
 	// Extras: sus opciones y lo que hacen. frame() se llama al empezar cada frame de la placa (antes
