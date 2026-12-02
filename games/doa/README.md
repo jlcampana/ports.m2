@@ -56,7 +56,7 @@ build/bin/deadoralive /path/to/doa.zip
 - Widescreen (16:9, 16:10, 21:9 or the window's shape): the 3D is widened, the HUD stays 4:3.
 - Free play by default (Menu > Arcade), and the arcade's own test mode.
 - Extras: Raidou, the final boss, playable in his own place at the player select (the game's own,
-  right of Gen Fu); the region (Japan, USA, Export: the language of the texts; USA by default).
+  right of Gen Fu); the region (Japan, USA, Export: the language of the texts; Japan by default).
 
 ## License
 

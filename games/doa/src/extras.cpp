@@ -21,7 +21,7 @@ const game::option OPTIONS[] = {
 	{ "region", "Region",
 	  "The arcade's NATION setting: the language of the game's texts (the select's profiles...). Japan: in "
 	  "Japanese; USA and Export: in English.",
-	  { "Japan", "USA", "Export" }, 1 },
+	  { "Japan", "USA", "Export" }, 0 },   // (Japan by default: the user's wish, 2026-12-02)
 };
 extern const int N_OPTIONS_EXT;
 const int N_OPTIONS_EXT = 2;

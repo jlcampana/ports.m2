@@ -948,7 +948,8 @@ struct settings
 	//   9: Display > Translucent trails (soft_trails)
 	//  10: Display > Models (model_view)
 	//  11: Arcade settings > Version (game_version), Display > Stage (training_room)
-	static constexpr int VERSION = 11;
+	//  12: Dead or Alive's Extras > Region, Japan by default
+	static constexpr int VERSION = 12;
 	int version = VERSION;
 	bool upgraded = false;   // (reset as it was read: saved at once)
 	bool vs_rounds_to_3 = true;   // (for the boot, the game's settings not read yet: settings.ini reset or none, Rounds to win (vs player) 2 to 3)

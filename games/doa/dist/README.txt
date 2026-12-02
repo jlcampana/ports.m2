@@ -41,7 +41,7 @@ THE MENU
   Display: widescreen (16:9, 16:10, 21:9) widens the 3D; Picture shape > 4:3 is the arcade's.
   Arcade: free play (on by default) and the arcade's own test mode (all its settings).
   Extras: Raidou, the final boss, as a fighter of his own (the game's own place for him, right of
-  Gen Fu); the region (Japan, USA, Export: the language of the game's texts; USA by default).
+  Gen Fu); the region (Japan, USA, Export: the language of the game's texts; Japan by default).
 
 Settings, screenshots and log.txt are kept in this folder. LICENSES.txt lists the third-party
 software it uses.

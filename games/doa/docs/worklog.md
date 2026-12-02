@@ -43,3 +43,9 @@
   other sets' zips beside it (`game::info::alt_zips`), or in a merged zip; choosing one saves
   `game_version` (settings.ini version 11) and starts the game again (`execv` of itself, Linux). The
   game also starts from `doab.zip`, `doaa.zip`... when there's no `doa.zip` in the ROM folder.
+
+## 2026-12-02: Japan by default
+
+- Extras > Region is Japan by default (the user's wish; settings.ini version 12). Widescreen checked in every region and
+  version (Rev. C in Japan, USA and Export; doaa, doaab, doaae): the boot's screens, the title and the select without
+  repeated tiles.
