@@ -238,6 +238,10 @@ T(A_DEBUG, "Debug mode")
 T(A_DEBUG_HELP, "The arcade's hidden debug mode, as its secret code turns it on. It shows the CPU load, the polygon count and the hits on the screen. In a fight, hold P2 Guard and press P2 Start: the game stops for the debug menu. Offline only: off online. Changing it restarts the game when the menu closes.")
 T(A_SERVICE, "Service menu")
 T(A_SERVICE_HELP, "The arcade's own test menu: input and sound tests, coin settings and bookkeeping. Down moves, Start selects (or 9 and F2 on a keyboard). Choose EXIT to come back.")
+T(A_ROMSET, "Version")
+T(A_ROMSET_HELP, "Which of the game's versions plays (MAME's sets: their zips beside the game's own, or all in one merged zip). Left and Right choose, A starts the game again with it.")
+T(A_ROMSET_APPLY, "Press A: the game starts again with this version.")
+T(A_ROMSET_ONLY, "Only this version is here: put the other sets' zips beside the game's to choose them.")
 
 // ---- Cheats (random fighters, the secret characters) ----
 T(P_CHEATS_PAGE, "Cheats: most changes restart the game")   // (the page's name: one line over its rows)

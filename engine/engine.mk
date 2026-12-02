@@ -52,7 +52,7 @@ $(OBJ)/game/%.o: %.cpp
 
 # ---- las piezas del motor (rutas relativas a $(M2)) ----
 SHARC = src/core/sharc.cpp third_party/mame/sharc/sharcops_table.cpp third_party/mame/sharc/sharc_dasm.cpp
-CORE = third_party/mame/i960/i960.cpp third_party/mame/i960/i960dis.cpp src/core/mame_shim.cpp $(SHARC) \
+CORE = third_party/mame/i960/i960.cpp third_party/mame/i960/i960dis.cpp src/core/mame_shim.cpp $(SHARC) src/core/mb86233.cpp \
 	src/core/i960_device.cpp src/rec/i960_rec.cpp src/rec/i960_analyse.cpp src/rec/i960_native.cpp
 MACHINE = src/machine/model2a.cpp src/machine/prot0229.cpp src/machine/random_fighter.cpp src/machine/hud_names.cpp \
 	src/machine/model2_video.cpp src/machine/model2_smooth.cpp src/machine/scsp.cpp src/machine/scspdsp.cpp

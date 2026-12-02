@@ -174,3 +174,12 @@
   with `VF2_FEATURES`; `game::info::fix_backup` repairs a saved backup (Sonic: 0x3351 and 0x3341 back
   to 2, the block signed again). Lesson: test the game binary itself (`VF2_SCRIPT` + `VF2_QUIT_AFTER`
   with `shot` lines), not only m2run.
+
+- **Model 2A board** (2026-12-02, for Dead or Alive's 2A sets): `game::program::model2a` puts the TGP
+  (MB86234, `src/core/mb86233.*`, vf2-recomp's glue from before commit 1e35dc0) in the SHARC's place, with
+  MAME's `copro_tgp_*` maps (the tables in `COPRO_TABLES`, the bank window onto buffer RAM and
+  `copro_data`), 8-deep FIFOs that halt it (stall, HALT) and its reset on `copro_boot`; and the 2A's
+  i960 map: texture RAM at 0x12000000/0x12400000 (16 bits a dword), luma RAM at 0x12800000 (umask32 0xff),
+  the UART at 0x1c80000. A program version also carries its recompiler map and `coin_ram`.
+  `romset::prefer`/`versions` and `alt_zips`: the version chosen in the menu, from the other sets beside.
+

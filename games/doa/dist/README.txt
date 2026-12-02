@@ -10,7 +10,10 @@ recompiled to native code from your ROM as it starts, and the rest of the board 
 sound, the 317-0229 protection) runs on our own code or MAME's. No game files are included.
 
 WHAT YOU NEED
-- Your own MAME set of Dead or Alive: doa.zip (Model 2B, Revision C).
+- Your own MAME set of Dead or Alive: doa.zip (Model 2B, Revision C), or any other of MAME's
+  versions: doab.zip (Model 2B, Revision B), doaa.zip, doaab.zip or doaae.zip (Model 2A). With more
+  than one beside each other in roms/ (or one merged doa.zip), Menu > Arcade settings > Version
+  chooses which plays.
 - An x86-64 Linux (the Steam Deck or any distribution from the last few years) with Vulkan.
 
 INSTALL (Steam Deck or PC)

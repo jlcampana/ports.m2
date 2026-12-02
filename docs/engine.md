@@ -21,7 +21,13 @@ Its versions are tags `<GAME_TAG>-vX.Y.Z`; the builds take the latest one (witho
 
 - Names: MAME set id, title, binary name, zip name, the player's data folder name.
 - ROMs: region sizes, program versions (the first complete one in the zip is used), the common
-  ROMs, `ROM_COPY`s, as in MAME's `ROM_START`.
+  ROMs, `ROM_COPY`s, as in MAME's `ROM_START`. A program version (`game::program`) can be a **Model
+  2A** board's (`model2a`: the copro is a TGP, MB86234, with its tables in `COPRO_TABLES` among the
+  version's ROMs; textures, luma RAM and the UART where the 2A has them; FIFOs 8 deep) instead of a 2B's
+  (a SHARC), have its own recompiler map (`map`) and its own `coin_ram`. `alt_zips`: the game's other
+  MAME sets; the ROM folder is searched for them when the game's own zip isn't there, and the version
+  chosen in Menu > Arcade settings > Version is loaded from them (or from a merged zip) by CRC; the
+  choice (`game_version` in settings.ini) starts the game again.
 - Board: `geo_mesh` (Last Bronx), `prot_0229` (Dead or Alive).
 - Controls: `twin_stick` (Virtual-On): one player with two levers, IN1 the left and IN2 the right;
   player 1's pad drives both (its two sticks, LT/RT the shots, LB/RB the turbos), the keyboard's

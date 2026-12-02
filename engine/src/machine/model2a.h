@@ -17,6 +17,7 @@
 #pragma once
 #include "../core/i960_device.h"
 #include "../core/sharc.h"
+#include "../core/mb86233.h"
 #include "../rec/i960_native.h"
 #include "../host/romset.h"
 #include "mame_lite.h"
@@ -260,6 +261,9 @@ public:
 	void use_interpreter();
 	i960rec::runtime *recompiled() { return m_rec.get(); }
 	adsp21062_device &tgp();   // (Last Bronx: el SHARC del coprocesador)
+	// La placa: una Model 2A (el coprocesador es un TGP) o una 2B (un SHARC), según la versión del programa cargada
+	bool board_2a() const { return m_2a; }
+	const game::program &program() const;
 
 	// Memory, as the i960 sees it (no side effects for RAM; devices are read as the CPU would).
 	u32 peek32(u32 a) { return read_dword(a); }
@@ -538,6 +542,8 @@ public:
 private:
 	struct sharc_glue;
 	friend struct sharc_glue;
+	struct tgp_bus;
+	friend struct tgp_bus;
 
 	// Save states (save_state): the field list, run both ways; the device memories copied by the 4 KB pages
 	// written since (each page's save number when last written). The RAMs the recompiled code writes directly,
@@ -567,6 +573,8 @@ private:
 	i960rec::native_stats m_native_stats;
 	void map_plain_pages(i960rec::runtime &r);
 	std::unique_ptr<sharc_glue> m_tgp;
+	std::unique_ptr<tgp_bus> m_mb;   // (Model 2A: el TGP, MB86234; m_tgp no corre)
+	bool m_2a = false;
 
 	// memory
 	int m_options[game::MAX_OPTIONS] = {};   // (set_option)
@@ -652,7 +660,8 @@ private:
 	{
 		std::deque<u32> values, extra;
 		bool empty_triggered = false, full_triggered = false;
-		bool is_full() const { return values.size() >= 16; }
+		size_t depth = 16;   // (2B: 16; 2A: 8)
+		bool is_full() const { return values.size() >= depth; }
 	};
 	void fifo_flags(bool out);
 	gen_fifo m_fifo_in, m_fifo_out;    // i960 -> TGP, TGP -> i960

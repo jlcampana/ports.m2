@@ -4,6 +4,6 @@ M2 ?= ../../engine
 # los tags de sus versiones: doa-v0.3.0...
 GAME_TAG = doa
 GAME_EXE = deadoralive
-GAME_DATA_SRC = src/game.cpp src/map.cpp
+GAME_DATA_SRC = src/game.cpp src/map.cpp src/maps.cpp
 GAME_SRC = src/extras.cpp
 include $(M2)/engine.mk

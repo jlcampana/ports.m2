@@ -39,8 +39,17 @@ enum class hud_move : uint8_t { left, right, stretch_left, stretch_right };
 // Fighters' segmented bar 8): each column takes the nearest source column of the same phase, so it stays regular
 struct hud_zone { int16_t x0, y0, x1, y1; hud_move how; int16_t cap_out = 0, cap_in = 0; uint8_t period = 2; };
 
-// Una versión del programa del i960 (las ROMs que cambian entre versiones; el resto es común)
-struct program { const char *label; const rom *roms; int n_roms; };
+// Una versión del programa del i960 (las ROMs que cambian entre versiones; el resto es común). model2a: la placa es
+// una Model 2A (el coprocesador es un TGP, MB86234, con sus tablas en COPRO_TABLES, que van en roms; las texturas, la
+// luma RAM y la UART donde las tiene la 2A) en lugar de una 2B (un SHARC). map: el mapa del recompilador de esta
+// versión (nullptr: i960rec::map_text). coin_ram: arcade_settings::ram_coin en esta versión (0: el de info).
+struct program
+{
+	const char *label; const rom *roms; int n_roms;
+	bool model2a = false;
+	const char *map = nullptr;
+	uint32_t coin_ram = 0;
+};
 
 // Una opción de Extras (secretos, trucos): se guarda en settings.ini como `key = n` y el menú la
 // recorre por sus valores. El juego la aplica en su frame() (frame_options).
@@ -76,6 +85,9 @@ struct info
 	const char *title;        // "Sonic the Fighters"
 	const char *exe;          // el binario y prefijo de archivos: "sonicfighters"
 	const char *zip;          // el zip que se busca en roms/: "sfight.zip"
+	// los zips de los otros sets de MAME del juego (Dead or Alive: doab.zip, doaa.zip...): se buscan si no está el
+	// suyo, y en ellos las ROMs de la versión elegida en el menú
+	const char *const *alt_zips = nullptr; int n_alt_zips = 0;
 	const char *pref_name;    // la carpeta de datos del jugador (SDL_GetPrefPath): "Sonic the Fighters Recomp"
 
 	// las ROMs

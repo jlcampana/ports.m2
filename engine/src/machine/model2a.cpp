@@ -58,15 +58,176 @@ struct model2a::sharc_glue : sharc_bus
 adsp21062_device &model2a::tgp() { return m_tgp->cpu; }
 
 // ---------------------------------------------------------------------------------------------
+// Model 2A: el TGP (MB86234), los mapas copro_tgp_* de MAME (model2_tgp_state). El i960 sube su
+// programa por la FIFO (coproctl bit 31); las tablas (seno, atan, 1/x, 1/raíz) son copro_tgp_tables.
+// Sus FIFOs son las de la placa (fifo_pop/fifo_push), de 8, y lo paran (stall, HALT) como al i960.
+// ---------------------------------------------------------------------------------------------
+
+struct model2a::tgp_bus : mb86233_bus
+{
+	model2a &m;
+	mb86233_device cpu{*this};
+	u32 prog[0x1000]{};
+	u32 ram0[0x100]{}, ram1[0x200]{};
+	u32 bank_reg = 0;
+	u32 sincos_base = 0, inv_base = 0, isqrt_base = 0, atan_base[4]{};
+	const u32 *tables;   // copro_tgp_tables como palabras de 32 bits (0x10000)
+
+	explicit tgp_bus(model2a &mm) : m(mm), tables(reinterpret_cast<const u32 *>(mm.m_roms.regions[romset::COPRO_TABLES].data())) {}
+
+	void power_on()
+	{
+		cpu.power_on();
+		std::fill(std::begin(prog), std::end(prog), 0);
+		std::fill(std::begin(ram0), std::end(ram0), 0);
+		std::fill(std::begin(ram1), std::end(ram1), 0);
+		bank_reg = sincos_base = inv_base = isqrt_base = 0;
+		std::fill(std::begin(atan_base), std::end(atan_base), 0);
+	}
+
+	u32 table(u32 i) const { return (i & 0xffff) * 4 + 4 <= m.m_roms.regions[romset::COPRO_TABLES].size() ? tables[i & 0xffff] : 0; }
+
+	u32 prog_r(u32 a) override { return prog[a & 0xfff]; }
+
+	u32 data_r(u32 a) override
+	{
+		a &= 0xffff;
+		if (a < 0x100) return ram0[a];
+		if (a >= 0x200 && a < 0x400) return ram1[a - 0x200];
+		return 0;
+	}
+
+	void data_w(u32 a, u32 v) override
+	{
+		a &= 0xffff;
+		if (a < 0x100) ram0[a] = v;
+		else if (a >= 0x200 && a < 0x400) ram1[a - 0x200] = v;
+	}
+
+	// copro_tgp_io_map: las tablas, y encima de todo la ventana del banco cuando está activa
+	bool view() const { return bank_reg & 0xc00000; }
+
+	u32 memory_r(u32 offset)
+	{
+		u32 adr = (bank_reg & 0xff0000) | offset;
+		if (adr & 0x800000) {   // copro_data
+			const auto &r = m.m_roms.regions[romset::COPRO_DATA];
+			if (r.size() < 4) return 0;
+			adr &= u32(r.size() / 4) - 1;
+			u32 v; memcpy(&v, &r[size_t(adr) * 4], 4); return v;
+		}
+		if (adr & 0x400000) { u32 v; memcpy(&v, &m.m_bufferram[(adr & 0x7fff) * 4], 4); return v; }
+		return 0;
+	}
+
+	void memory_w(u32 offset, u32 data)
+	{
+		u32 adr = (bank_reg & 0xff0000) | offset;
+		if (adr & 0x400000) memcpy(&m.m_bufferram[(adr & 0x7fff) * 4], &data, 4);
+	}
+
+	u32 io_r(u32 a) override
+	{
+		a &= 0xffff;
+		if (view()) return memory_r(a);
+		if (a >= 0x20 && a < 0x24) return sincos_r(a - 0x20);
+		if (a >= 0x24 && a < 0x28) return atan_r();
+		if (a >= 0x28 && a < 0x2a) return inv_r(a - 0x28);
+		if (a >= 0x2a && a < 0x2c) return isqrt_r(a - 0x2a);
+		return 0;
+	}
+
+	void io_w(u32 a, u32 v) override
+	{
+		a &= 0xffff;
+		if (view()) { memory_w(a, v); return; }
+		if (a >= 0x20 && a < 0x24) sincos_base = v;
+		else if (a >= 0x24 && a < 0x28) {
+			atan_base[a - 0x24] = v;
+			cpu.gpio0_w((atan_base[0] & 0x7fffffff) <= (atan_base[1] & 0x7fffffff));
+		}
+		else if (a >= 0x28 && a < 0x2a) inv_base = v;
+		else if (a >= 0x2a && a < 0x2c) isqrt_base = v;
+	}
+
+	// copro_tgp_rf_map
+	u32 rf_r(u32 a) override
+	{
+		if ((a & 0xf) == 1) return m.fifo_pop(false);   // copro_fifo_in
+		return 0;
+	}
+
+	void rf_w(u32 a, u32 v) override
+	{
+		switch (a & 0xf) {
+		case 2: m.fifo_push(true, v); break;              // copro_fifo_out
+		case 3: bank_reg = v; break;
+		}
+	}
+
+	u32 sincos_r(u32 offset)
+	{
+		offs_t ang = sincos_base + offset * 0x4000;
+		offs_t index = ang & 0x3fff;
+		if (ang & 0x4000) index = std::min(0x4000 - int(index), 0x3fff);
+		u32 result = table(index);
+		if (ang & 0x8000) result ^= 0x80000000;
+		return result;
+	}
+
+	u32 inv_r(u32 offset)
+	{
+		offs_t index = ((inv_base >> 9) & 0x3ffe) | (offset & 1);
+		u32 result = table(index | 0x8000);
+		u8 bexp = (inv_base >> 23) & 0xff;
+		u8 exp = u8((result >> 23) + (0x7f - bexp));
+		result = (result & 0x007fffff) | (u32(exp) << 23);
+		if (inv_base & 0x80000000 && offset) result |= 0x80000000;
+		return result;
+	}
+
+	u32 isqrt_r(u32 offset)
+	{
+		offs_t index = 0x2000 ^ (((isqrt_base >> 10) & 0x3ffe) | (offset & 1));
+		u32 result = table(index | 0xc000);
+		u8 bexp = (isqrt_base >> 24) & 0x7f;
+		u8 exp = u8((result >> 23) + (0x3f - bexp));
+		result = (result & 0x807fffff) | (u32(exp) << 23);
+		if (!(offset & 1)) result &= 0x7fffffff;
+		return result;
+	}
+
+	u32 atan_r()
+	{
+		u8 ie = u8(0x88 - (atan_base[3] >> 23));
+		bool s0 = atan_base[0] & 0x80000000;
+		bool s1 = atan_base[1] & 0x80000000;
+		bool s2 = (atan_base[0] & 0x7fffffff) <= (atan_base[1] & 0x7fffffff);
+		offs_t im = atan_base[3] & 0x7fffff;
+		offs_t index = ie <= 0x17 ? (im | 0x800000) >> ie : 0;
+		if (index == 0x4000) index = 0x3fff;
+		u32 result = table(index | 0x4000);
+		if (s0 ^ s1 ^ s2) result >>= 16;
+		if (s2) result += 0x4000;
+		if ((s0 && !s2) || (s1 && s2)) result += 0x8000;
+		return result & 0xffff;
+	}
+};
+
+const game::program &model2a::program() const { return game::get().programs[m_roms.program]; }
+
+// ---------------------------------------------------------------------------------------------
 
 model2a::model2a(romset::result &&roms, bool recompile)
 	: m_roms(std::move(roms)), m_rom(m_roms.regions[romset::MAINCPU]), m_data(m_roms.regions[romset::MAIN_DATA]),
 	  m_cpu(*this)
 {
 	for (const std::vector<u8> &r : m_roms.regions) m_rom_hash = m_rom_hash * 0x100000001B3ull ^ m2::state_hash(r.data(), r.size());
+	m_2a = program().model2a;
 	m_tgp = std::make_unique<sharc_glue>(*this);
 	m_tgp->cpu.set_boot_mode(adsp21062_device::BOOT_MODE_HOST);
 	m_tgp->cpu.start();
+	if (m_2a) m_mb = std::make_unique<tgp_bus>(*this);
 	m_ram200.assign(0x40000, 0);
 	m_workram.assign(0x100000, 0);
 	m_bufferram.assign(0x20000, 0);
@@ -93,9 +254,9 @@ model2a::model2a(romset::result &&roms, bool recompile)
 	resize_screen();
 	setup_pages();
 	m_cpu.on_irq_ack = [this](int line, offs_t) { m_irq_count[line & 3]++; };
-	// I80960KB at 50 MHz / 2; Last Bronx: el ADSP21062 a 32 MHz
+	// I80960KB at 50 MHz / 2; 2B: el ADSP21062 a 32 MHz; 2A: el MB86234 a 50 MHz, un ciclo cada 3
 	m_sched[CPU_I960].set_rate(25000000);
-	m_sched[CPU_TGP].set_rate(32000000);
+	m_sched[CPU_TGP].set_rate(m_2a ? (50000000 + 3 - 1) / 3 : 32000000);
 	m_sched[CPU_68K].set_rate(45158400 / 4);
 	m_sched[CPU_Z80].set_rate(32000000 / 4);
 	// the i960's program recompiled to native code now (src/rec), unless VF2_INTERP is set (MAME's
@@ -283,7 +444,7 @@ int model2a::coin_setting() const
 	switch (game::get().settings) {
 	case game::arcade_settings::eeprom_s32: { const int v = lb_get(lb_setting::coin_table); return v < 0 ? -1 : v - 1; }
 	case game::arcade_settings::backup_vf2: return settings_from(m_backup) ? int(m_backup[SETTINGS_COIN]) : -1;
-	case game::arcade_settings::ram_coin: return m_ram_free_play ? coin_free_play() : int(m_workram[(game::get().coin_ram - 0x500000) & 0xfffff]);
+	case game::arcade_settings::ram_coin: return m_ram_free_play ? coin_free_play() : int(m_workram[((program().coin_ram ? program().coin_ram : game::get().coin_ram) - 0x500000) & 0xfffff]);
 	case game::arcade_settings::eeprom_block: return block_coin(m_rom, m_eeprom.cells);
 	default: return -1;
 	}
@@ -549,7 +710,7 @@ bool model2a::use_generated()
 bool model2a::use_native(const std::string &map_path, i960rec::native_stats *stats)
 {
 	i960rec::hints map;
-	if (map_path.empty()) map.parse(i960rec::map_text);
+	if (map_path.empty()) map.parse(program().map ? program().map : i960rec::map_text);   // (el de la versión del programa)
 	else if (!map.read(map_path)) return false;
 	auto r = std::make_unique<i960rec::runtime>();
 	r->cpu = &m_cpu;
@@ -658,7 +819,7 @@ uint64_t model2a::now() const
 uint64_t model2a::tgp_now() const
 {
 	const cpu_sched &c = m_sched[CPU_TGP];
-	return c.cycles - m_tgp_cycle_base + (m_executing == CPU_TGP ? uint64_t(m_tgp->cpu.cycles_used()) : 0);
+	return c.cycles - m_tgp_cycle_base + (m_executing == CPU_TGP ? uint64_t(m_2a ? m_mb->cpu.cycles_used() : m_tgp->cpu.cycles_used()) : 0);
 }
 
 void model2a::reset()
@@ -697,9 +858,11 @@ void model2a::reset()
 	m_geo_write_start = 0;
 	m_video->m_geo_read_start_address = 0;
 	m_videocontrol = 0;
-	m_tgp->cpu.reset();
+	if (m_2a) { m_mb->bank_reg = 0; m_mb->cpu.reset(); }
+	else m_tgp->cpu.reset();
 	m_fifo_in = gen_fifo{};
 	m_fifo_out = gen_fifo{};
+	m_fifo_in.depth = m_fifo_out.depth = m_2a ? 8 : 16;   // (model2_tgp_state / model2b_state::machine_start)
 	std::fill(std::begin(m_io_port), std::end(m_io_port), 0xff);
 	m_io_config = 0xff; m_io_mode = 0; m_io_analog = 0;
 	m_eeprom.state = eeprom93c46::IN_RESET; m_eeprom.locked = true; m_eeprom.bits = 0;
@@ -721,9 +884,12 @@ void model2a::reset()
 	irq_update();
 	// model2b_state::machine_reset: el SHARC espera su programa; FIFO de entrada vacía (FLAG0),
 	// la de salida no llena (FLAG1)
+	// (model2_tgp_state::machine_reset: el TGP también, parado hasta tener su programa)
 	set_input_line(L_TGP_HALT, ASSERT_LINE);
-	m_tgp->cpu.set_flag_input(0, 1);
-	m_tgp->cpu.set_flag_input(1, 0);
+	if (!m_2a) {
+		m_tgp->cpu.set_flag_input(0, 1);
+		m_tgp->cpu.set_flag_input(1, 0);
+	}
 }
 
 void model2a::power_on()
@@ -753,7 +919,8 @@ void model2a::power_on()
 	m_eeprom = eeprom93c46{};
 	std::fill(std::begin(m_eeprom.cells), std::end(m_eeprom.cells), 0xffff);
 	m_cpu.power_on();
-	m_tgp->cpu.start();   // (registros a cero; reset() limpia sus memorias)
+	if (m_2a) m_mb->power_on();
+	else m_tgp->cpu.start();   // (registros a cero; reset() limpia sus memorias)
 	m_video->power_on();
 	m_coproctl = m_coprocnt = m_geoctl = m_geocnt = m_geo_write_start = 0;
 	m_videocontrol = m_framenum = 0;
@@ -847,7 +1014,11 @@ template <class IO> void model2a::state(IO &io)
 	io.section("i960");
 	m_cpu.state(io);
 	io.section("tgp");
-	{
+	if (m_2a) {
+		m_mb->cpu.state(io);
+		io.pod(m_mb->prog); io.pod(m_mb->ram0); io.pod(m_mb->ram1);
+		io.pod(m_mb->bank_reg); io.pod(m_mb->sincos_base); io.pod(m_mb->inv_base); io.pod(m_mb->isqrt_base); io.pod(m_mb->atan_base);
+	} else {
 		std::vector<uint8_t> st;   // (el escritor guarda lo que hay; el lector lo sustituye)
 		m_tgp->cpu.save_state(st);
 		io.vec(st);
@@ -1073,7 +1244,7 @@ model2a::atime model2a::time() const
 {
 	if (m_in_callback) return m_callback_time;
 	if (m_executing == CPU_I960) return m_sched[CPU_I960].local + atime(m_cpu.cycles_used()) * m_sched[CPU_I960].period;
-	if (m_executing == CPU_TGP) return m_sched[CPU_TGP].local + atime(m_tgp->cpu.cycles_used()) * m_sched[CPU_TGP].period;
+	if (m_executing == CPU_TGP) return m_sched[CPU_TGP].local + atime(m_2a ? m_mb->cpu.cycles_used() : m_tgp->cpu.cycles_used()) * m_sched[CPU_TGP].period;
 	if (m_executing == CPU_68K) return m_sched[CPU_68K].local + atime(m_68k->cycles_used()) * m_sched[CPU_68K].period;
 	return m_base;
 }
@@ -1101,7 +1272,7 @@ void model2a::timer_disable(int id)
 void model2a::abort_timeslice()
 {
 	if (m_executing == CPU_I960) m_cpu.abort_timeslice();
-	else if (m_executing == CPU_TGP) m_tgp->cpu.abort_timeslice();
+	else if (m_executing == CPU_TGP) { if (m_2a) m_mb->cpu.abort_timeslice(); else m_tgp->cpu.abort_timeslice(); }
 	else if (m_executing == CPU_68K) m_68k->abort_timeslice();
 }
 
@@ -1152,7 +1323,19 @@ void model2a::apply_line(int line)
 		case L_TGP_HALT:
 			if (state == ASSERT_LINE) suspend(CPU_TGP, SUSPEND_HALT); else resume(CPU_TGP, SUSPEND_HALT);
 			break;
-		case L_TGP_RESET:   // (Last Bronx: el SHARC no se resetea al arrancar; no se usa)
+		case L_TGP_RESET:   // (2A: copro_boot; el SHARC de la 2B no se resetea)
+			if (!m_2a) break;
+			if (state == ASSERT_LINE) suspend(CPU_TGP, SUSPEND_RESET);
+			else if (m_sched[CPU_TGP].nextsuspend & SUSPEND_RESET) {
+				// device_t::reset(): the cycle count restarts, every suspension is lifted, the
+				// queued input line events are dropped
+				m_tgp_cycle_base = m_sched[CPU_TGP].cycles;
+				resume(CPU_TGP, ~0u);
+				m_mb->cpu.reset();
+				m_line_queue[L_TGP_HALT].clear();
+				timer_disable(int(T_LINE0) + L_TGP_HALT);
+				resume(CPU_TGP, SUSPEND_RESET);
+			}
 			break;
 		}
 	}
@@ -1218,7 +1401,7 @@ void model2a::timeslice()
 						m_68k->set_total_base(c.cycles);
 						ran = m_68k->run(cycles);
 					} else
-						ran = id == CPU_I960 ? m_cpu.run(cycles) : m_tgp->cpu.run(cycles);
+						ran = id == CPU_I960 ? m_cpu.run(cycles) : m_2a ? m_mb->cpu.run(cycles) : m_tgp->cpu.run(cycles);
 					m_executing = -1;
 					if (id == CPU_TGP) m_tgp_instructions += uint64_t(ran);
 				}
@@ -1357,7 +1540,7 @@ void model2a::run_frame()
 		m_sw = u8(m_sw & ~1);
 	}
 	if (game::get().frame) game::get().frame(*this, m_options);   // (ports.m2: los Extras del juego)
-	if (m_ram_free_play && game::get().settings == game::arcade_settings::ram_coin) write_byte(game::get().coin_ram, u8(coin_free_play()));
+	if (m_ram_free_play && game::get().settings == game::arcade_settings::ram_coin) write_byte(program().coin_ram ? program().coin_ram : game::get().coin_ram, u8(coin_free_play()));
 	while (m_frame_number == f) timeslice();
 	if (game::get().frame_after) game::get().frame_after(*this, m_options);   // (ports.m2: los Extras del juego)
 	m_in1 = in_were[0]; m_in2 = in_were[1]; m_sw = sw_was;
@@ -1379,6 +1562,7 @@ void model2a::run_frame()
 // on_push / on_pop: las líneas FLAG del SHARC
 void model2a::fifo_flags(bool out)
 {
+	if (m_2a) return;   // (el TGP no las tiene: lo paran las FIFOs)
 	if (out) m_tgp->cpu.set_flag_input(1, m_fifo_out.is_full());
 	else m_tgp->cpu.set_flag_input(0, m_fifo_in.values.empty());
 }
@@ -1388,7 +1572,8 @@ u32 model2a::fifo_pop(bool out)
 	gen_fifo &f = out ? m_fifo_out : m_fifo_in;
 	if (f.values.empty()) {
 		timer_adjust(out ? T_FOUT_EMPTY : T_FIN_EMPTY, 0);
-		if (out) m_cpu.i960_stall();   // on_fifo_empty_pre_sync (fifo_in: nada)
+		if (out) m_cpu.i960_stall();   // on_fifo_empty_pre_sync (fifo_in: nada en la 2B; el TGP repite)
+		else if (m_2a) m_mb->cpu.stall();
 		return 0;
 	}
 	const u32 v = f.values.front();
@@ -1398,7 +1583,8 @@ u32 model2a::fifo_pop(bool out)
 		f.extra.pop_front();
 		if (f.extra.empty() && f.full_triggered) {
 			f.full_triggered = false;
-			if (!out) set_input_line(L_I960_HALT, CLEAR_LINE);   // on_fifo_unfull (fifo_out: nada)
+			if (!out) set_input_line(L_I960_HALT, CLEAR_LINE);   // on_fifo_unfull (fifo_out: el TGP en la 2A)
+			else if (m_2a) set_input_line(L_TGP_HALT, CLEAR_LINE);
 		}
 	}
 	fifo_flags(out);   // on_pop
@@ -1417,7 +1603,8 @@ void model2a::fifo_push(bool out, u32 v)
 		f.values.push_back(v);
 		if (f.empty_triggered) {
 			f.empty_triggered = false;
-			if (out) set_input_line(L_I960_HALT, CLEAR_LINE);   // on_fifo_unempty (fifo_in: nada)
+			if (out) set_input_line(L_I960_HALT, CLEAR_LINE);   // on_fifo_unempty (fifo_in: el TGP en la 2A)
+			else if (m_2a) set_input_line(L_TGP_HALT, CLEAR_LINE);
 		}
 	}
 	fifo_flags(out);   // on_push
@@ -1433,6 +1620,7 @@ void model2a::fifo_clear(bool out)
 	if (f.full_triggered) {
 		f.full_triggered = false;
 		if (!out) set_input_line(L_I960_HALT, CLEAR_LINE);
+		else if (m_2a) set_input_line(L_TGP_HALT, CLEAR_LINE);
 	}
 }
 
@@ -1441,7 +1629,8 @@ void model2a::fifo_sync_empty(bool out)
 	gen_fifo &f = out ? m_fifo_out : m_fifo_in;
 	if (f.values.empty() && !f.empty_triggered) {
 		f.empty_triggered = true;
-		if (out) set_input_line(L_I960_HALT, ASSERT_LINE);   // on_fifo_empty_post_sync (fifo_in: nada)
+		if (out) set_input_line(L_I960_HALT, ASSERT_LINE);   // on_fifo_empty_post_sync (fifo_in: el TGP en la 2A)
+		else if (m_2a) set_input_line(L_TGP_HALT, ASSERT_LINE);
 	}
 }
 
@@ -1454,7 +1643,8 @@ void model2a::fifo_sync_full(bool out)
 	}
 	if (!f.extra.empty() && !f.full_triggered) {
 		f.full_triggered = true;
-		if (!out) set_input_line(L_I960_HALT, ASSERT_LINE);   // on_fifo_full_post_sync (fifo_out: nada)
+		if (!out) set_input_line(L_I960_HALT, ASSERT_LINE);   // on_fifo_full_post_sync (fifo_out: el TGP en la 2A)
+		else if (m_2a) set_input_line(L_TGP_HALT, ASSERT_LINE);
 	}
 }
 
@@ -1482,7 +1672,8 @@ u16 model2a::flags(offs_t a)
 	if (a >= 0x01d00000 && a < 0x01d04000) return BURST;           // backup RAM
 	if (a >= 0x02000000 && a < 0x04000000) return BURST;           // data ROMs
 	if (a >= 0x06000000 && a < 0x07000000) return BURST;
-	if (a >= 0x11000000 && a < 0x11410000) return BURST;           // Last Bronx (2B): texture and luma RAM
+	if (!m_2a && a >= 0x11000000 && a < 0x11410000) return BURST;  // 2B: texture and luma RAM
+	if (m_2a && a >= 0x12000000 && a < 0x12820000) return BURST;   // 2A: texture and luma RAM
 	if (a >= 0x11600000 && a < 0x11700000) return BURST;           // framebuffers
 	return 0;
 }
@@ -1669,12 +1860,24 @@ u32 model2a::dev_read(u32 a, u32 mem_mask)
 		if (mem_mask & 0x00ff0000) v |= u32(io_read(o + 1)) << 16;
 		return v;
 	}
-	if (a == 0x009c0004) {   // Last Bronx (2B): i8251 en 0x9c0000, umask32 0xff: datos, estado
+	if (m_2a) {
+		if (a == 0x01c80000) {   // 2A: i8251 en 0x1c80000, umask16 0x00ff: datos (lane 0), estado (lane 2)
+			u32 v = 0;
+			if (mem_mask & 0x00ff0000) v |= u32(m_uart.status | 0x80) << 16;   // DSR
+			return v;
+		}
+		if (a == 0x10800000) return 0;   // (polygon count register: nopr)
+		// 2A: texture RAM 0x12000000 (0x12200000 espejo) y 0x12400000, luma RAM con umask32 0xff
+		if (a >= 0x12000000 && a < 0x12820000) ram_guard();
+		if (a >= 0x12000000 && a < 0x12400000) return m_tex0[((a - 0x12000000) & 0x1fffff) >> 2];
+		if (a >= 0x12400000 && a < 0x12800000) return m_tex1[((a - 0x12400000) & 0x1fffff) >> 2];
+		if (a >= 0x12800000 && a < 0x12820000) return (mem_mask & 0xff) ? m_lumaram[(a - 0x12800000) >> 2] : 0;
+	} else if (a == 0x009c0004) {   // Last Bronx (2B): i8251 en 0x9c0000, umask32 0xff: datos, estado
 		u32 v = 0;
 		if (mem_mask & 0x000000ff) v |= u32(m_uart.status | 0x80);   // DSR
 		return v;
 	}
-	if (a == 0x009c0000) return 0;
+	if (!m_2a && a == 0x009c0000) return 0;
 	if (a >= 0x10000000 && a < 0x10200000) return (m_render_unk << 14) | (m_render_mode << 2) | (m_render_test_mode << 0);
 	if (a >= 0x10400000 && a < 0x10600000) return m_video->polygon_count_r();
 	if (a >= 0x11600000 && a < 0x11680000) {
@@ -1687,9 +1890,9 @@ u32 model2a::dev_read(u32 a, u32 mem_mask)
 	}
 	// Last Bronx (2B): texturas como RAM de 32 bits (0x11000000 y espejo 0x11100000; 0x11200000 y
 	// espejo 0x11300000), luma RAM con umask16(0x00ff): un byte por cada 16 bits
-	if (a >= 0x11000000 && a < 0x11410000) ram_guard();
-	if (a >= 0x11000000 && a < 0x11400000) return (a < 0x11200000 ? m_tex0 : m_tex1)[(a & 0xfffff) >> 2];
-	if (a >= 0x11400000 && a < 0x11410000) {
+	if (!m_2a && a >= 0x11000000 && a < 0x11410000) ram_guard();
+	if (!m_2a && a >= 0x11000000 && a < 0x11400000) return (a < 0x11200000 ? m_tex0 : m_tex1)[(a & 0xfffff) >> 2];
+	if (!m_2a && a >= 0x11400000 && a < 0x11410000) {
 		const u32 o = (a - 0x11400000) >> 1;
 		u32 v = 0;
 		if (mem_mask & 0x000000ff) v |= m_lumaram[o];
@@ -1737,7 +1940,7 @@ void model2a::dev_write(u32 a, u32 data, u32 mem_mask)
 		return;
 	}
 	if (a >= 0x00884000 && a < 0x00888000) { copro_fifo_w(data); return; }
-	if (a >= 0x008c0000 && a < 0x008c1000) {   // Last Bronx (2B): el IOP externo del SHARC
+	if (!m_2a && a >= 0x008c0000 && a < 0x008c1000) {   // Last Bronx (2B): el IOP externo del SHARC
 		m_tgp->cpu.external_iop_write((a - 0x008c0000) >> 2, data);
 		return;
 	}
@@ -1822,7 +2025,35 @@ void model2a::dev_write(u32 a, u32 data, u32 mem_mask)
 		return;
 	}
 	if (a == 0x01c00040) return;   // nopw
-	if (a == 0x009c0000 || a == 0x009c0004) {   // Last Bronx (2B): i8251, umask32 0xff
+	if (m_2a && a == 0x01c80000) {   // 2A: i8251, umask16 0x00ff
+		if (mem_mask & 0x000000ff) uart_write(0, u8(data));
+		if (mem_mask & 0x00ff0000) uart_write(1, u8(data >> 16));
+		return;
+	}
+	if (m_2a && a >= 0x12000000 && a < 0x12800000) {   // 2A: tex0_w / tex1_w, 16 bits por cada dword escrito
+		ram_guard();
+		const bool sheet1 = a >= 0x12400000;
+		std::vector<u32> &tex = sheet1 ? m_tex1 : m_tex0;
+		const offs_t offset = ((a - (sheet1 ? 0x12400000 : 0x12000000)) & 0x1fffff) >> 2;
+		u32 &t = tex[offset >> 1];
+		const u32 v = (offset & 1) == 0 ? (t & 0xffff0000) | (data & 0xffff) : (t & 0x0000ffff) | ((data & 0xffff) << 16);
+		if (v == t) return;   // (as below)
+		before_3d_ram_change(sheet1 ? RAM_TEX1 : RAM_TEX0, offset >> 1, t, v);
+		touch(sheet1 ? P_TEX1 : P_TEX0, (offset >> 1) * 4);
+		t = v;
+		return;
+	}
+	if (m_2a && a >= 0x12800000 && a < 0x12820000) {   // 2A: luma RAM, umask32 0xff
+		if (!(mem_mask & 0xff)) return;
+		ram_guard();
+		u8 &l = m_lumaram[(a - 0x12800000) >> 2];
+		if (u8(data) == l) return;
+		before_3d_ram_change(RAM_LUMA, (a - 0x12800000) >> 2, l, u8(data));
+		touch(P_LUMA, (a - 0x12800000) >> 2);
+		l = u8(data);
+		return;
+	}
+	if (!m_2a && (a == 0x009c0000 || a == 0x009c0004)) {   // Last Bronx (2B): i8251, umask32 0xff
 		if (mem_mask & 0x000000ff) uart_write(a == 0x009c0004 ? 1 : 0, u8(data));
 		return;
 	}
@@ -1842,7 +2073,7 @@ void model2a::dev_write(u32 a, u32 data, u32 mem_mask)
 		write16_halves(data, mem_mask, [&](int h, u16 d, u16 m) { touch(P_FB_B, (o + h) * 2); m_fbvram_b[o + h] = (m_fbvram_b[o + h] & ~m) | (d & m); });
 		return;
 	}
-	if (a >= 0x11000000 && a < 0x11400000) {   // Last Bronx (2B): texture RAM, 32 bits
+	if (!m_2a && a >= 0x11000000 && a < 0x11400000) {   // Last Bronx (2B): texture RAM, 32 bits
 		ram_guard();
 		const bool sheet1 = a >= 0x11200000;
 		std::vector<u32> &tex = sheet1 ? m_tex1 : m_tex0;
@@ -1855,7 +2086,7 @@ void model2a::dev_write(u32 a, u32 data, u32 mem_mask)
 		t = v;
 		return;
 	}
-	if (a >= 0x11400000 && a < 0x11410000) {   // Last Bronx (2B): luma RAM, umask16(0x00ff)
+	if (!m_2a && a >= 0x11400000 && a < 0x11410000) {   // Last Bronx (2B): luma RAM, umask16(0x00ff)
 		ram_guard();
 		const u32 o = (a - 0x11400000) >> 1;
 		for (int h = 0; h < 2; h++) {
@@ -1882,11 +2113,11 @@ void model2a::copro_ctl1_w(u32 data, u32 mem_mask)
 		if (data & 0x80000000) {
 			m_coprocnt = 0;
 			copro_halt();
-			milestone(string_format("SHARC upload start (pc %08x)", m_cpu.pip()));
+			milestone(string_format("%s upload start (pc %08x)", m_2a ? "TGP" : "SHARC", m_cpu.pip()));
 		} else {
 			m_tgp_upload_words = m_coprocnt;
 			copro_boot();
-			milestone(string_format("SHARC started, %d words by the FIFO (pc %08x)", m_coprocnt, m_cpu.pip()));
+			milestone(string_format("%s started, %d words by the FIFO (pc %08x)", m_2a ? "TGP" : "SHARC", m_coprocnt, m_cpu.pip()));
 		}
 	}
 	COMBINE_DATA(&m_coproctl);
@@ -1900,12 +2131,17 @@ void model2a::copro_halt()
 void model2a::copro_boot()
 {
 	set_input_line(L_TGP_HALT, CLEAR_LINE);   // (2B: sin reset)
+	if (m_2a) {   // pulse_input_line(INPUT_LINE_RESET, attotime::zero)
+		set_input_line(L_TGP_RESET, ASSERT_LINE);
+		set_input_line(L_TGP_RESET, CLEAR_LINE);
+	}
 }
 
 void model2a::copro_fifo_w(u32 data)
 {
 	if (m_coproctl & 0x80000000) {
-		m_tgp->cpu.external_dma_write(m_coprocnt, data & 0xffff);
+		if (m_2a) m_mb->prog[m_coprocnt & 0xfff] = data;
+		else m_tgp->cpu.external_dma_write(m_coprocnt, data & 0xffff);
 		m_coprocnt++;
 	} else
 		fifo_push(false, data);

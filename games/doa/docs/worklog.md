@@ -21,3 +21,25 @@
   Checked in the game: the select (his profile in English), the fight as Raidou.
 - The select's cursor bytes are at 0x557c04/0x557c05 (P1/P2); the place → fighter table is 0x557a90.
 - The game binary: 57 fps on the i5-6500, the round clock and free play right, fights fill 16:9.
+
+## 2026-12-02: every MAME version
+
+- All of MAME's sets play: `doa` (2B Rev. C), `doab` (2B Rev. B, 6 Dec 1996), `doaa` (2A Rev. A),
+  `doaab` (2A, 3 Nov 1996), `doaae` (2A Export, Rev. A). The common ROMs are the same (other names on
+  the 2A board: found by CRC). The 2A sets need the engine's Model 2A board (`game::program::model2a`:
+  the TGP back from vf2-recomp, docs/engine.md) and the TGP's tables (`opr-14742a/14743a`, in the
+  version's ROM list). Checked: doaa against MAME 0.289 at frame 4500 of a random versus (the same
+  picture; buffer, palette and tile RAM equal; work RAM within the same few dozen bytes Rev. C differs by).
+- Each version has its recompiler map (`src/maps.cpp`): `m2dis analiza` with the coverage of three
+  random versus games of 15,000 frames (`m2_script.py vs 1-3`), without `-p`/`-b` (the code's end isn't
+  clear-cut: data at 0xc5xxx). 1,634-1,638 functions each; natively identical to the interpreter over
+  8,005 frames of another random game, for all four.
+- In every version but Rev. C the game's variables are 0x20 lower: the EEPROM image ("S32A") at
+  0x54fd00, the coin setting at 0x54fcc8 (`program::coin_ram`), NATION at 0x54fd1e, Raidou's word at
+  0x557a64, the select grid at 0x557a70 (found by the image's tag and the grid's bytes; the bytes
+  around them compared). Extras uses the shift (`extras.cpp`). Checked in the game binary with doaa:
+  free play with Start alone, Raidou at the select, the texts in English.
+- **Menu > Arcade settings > Version** (the user's wish): the versions complete in the zip or in the
+  other sets' zips beside it (`game::info::alt_zips`), or in a merged zip; choosing one saves
+  `game_version` (settings.ini version 11) and starts the game again (`execv` of itself, Linux). The
+  game also starts from `doab.zip`, `doaa.zip`... when there's no `doa.zip` in the ROM folder.

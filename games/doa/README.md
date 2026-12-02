@@ -11,10 +11,12 @@ engine, [ports.m2](https://github.com/jlcampana/ports.m2) (this game lives in it
 
 ## ROMs
 
-MAME's **`doa`** set (`doa.zip`, Dead or Alive, Model 2B, Revision C). Files are recognised by their
-CRC, not their names; the billboard ROM (`epr-18022.ic2`) isn't needed. The Model 2A sets (`doaa`,
-`doaab`, `doaae`) aren't supported. The game reads `roms/doa.zip` next to the program; if it isn't
-there, it lets you pick it with a file picker.
+MAME's **`doa`** set (`doa.zip`, Dead or Alive, Model 2B, Revision C), or any of its clones: `doab`
+(Model 2B, Revision B), `doaa` (Model 2A, Revision A), `doaab` (Model 2A) and `doaae` (Model 2A,
+Export). Files are recognised by their CRC, not their names; the billboard ROM (`epr-18022.ic2`) isn't
+needed. The game reads `roms/doa.zip` next to the program (or, without it, `doab.zip`, `doaa.zip`...);
+if there's none, it lets you pick one with a file picker. With several sets beside each other (or a
+merged `doa.zip`), **Menu > Arcade settings > Version** chooses which one plays (the game starts again).
 
 ## Playing (releases)
 

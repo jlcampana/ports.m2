@@ -28,8 +28,10 @@ const int N_OPTIONS_EXT = 2;
 
 void frame(model2a &m, const int *v)
 {
-	if (v[0] == 1 && m.peek32(0x557a84) != 1) m.poke32(0x557a84, 1);
-	if (v[1] >= 0 && v[1] <= 2 && m.peek8(0x54fd3e) != v[1]) m.poke8(0x54fd3e, uint8_t(v[1]));
+	// (las direcciones de la Rev. C; en las demás versiones, 0x20 antes: game.cpp, COIN_OTHERS)
+	const uint32_t d = &m.program() == &game::get().programs[0] ? 0 : 0x20;
+	if (v[0] == 1 && m.peek32(0x557a84 - d) != 1) m.poke32(0x557a84 - d, 1);
+	if (v[1] >= 0 && v[1] <= 2 && m.peek8(0x54fd3e - d) != v[1]) m.poke8(0x54fd3e - d, uint8_t(v[1]));
 }
 
 } // namespace doa

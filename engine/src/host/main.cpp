@@ -945,7 +945,7 @@ struct settings
 	//   8: Display > HUD at the edges (hud_edges)
 	//   9: Display > Translucent trails (soft_trails)
 	//  10: Display > Models (model_view)
-	static constexpr int VERSION = 10;
+	static constexpr int VERSION = 11;
 	int version = VERSION;
 	bool upgraded = false;   // (reset as it was read: saved at once)
 	bool vs_rounds_to_3 = true;   // (for the boot, the game's settings not read yet: settings.ini reset or none, Rounds to win (vs player) 2 to 3)
@@ -958,6 +958,7 @@ struct settings
 	static constexpr const char *BUILD = VF2_VERSION " " VF2_DATE " " VF2_COMMIT;   // (what gpu3d_failed and auto3d were learnt by)
 	std::string gpu3d_failed;   // SDL_GPU's drivers whose 3D failed here ("direct3d12 vulkan"): the next start tries the next
 	std::string roms_folder;   // where the player keeps vf2.zip (roms_folder = ...: kept as written)
+	std::string game_version;  // Arcade settings > Version: la versión del programa (game::program::label; vacía: la del zip)
 	int arcade_coin = -2;   // the arcade way's coin setting, kept while the PC way has FREE PLAY in its place (-1: none to give back; -2: none kept yet)   // the render scale this machine needed pipelining at (the governor's, kept: a start there starts pipelined)
 	bool log = true;   // log.txt written (Game > Log file: read before the log's opened, so from the next start)
 	std::string language = "auto";   // Game > Language: auto (the system's), or a language's code (tr::choice_key)
@@ -1071,6 +1072,7 @@ struct settings
 			gpu3d_failed.clear(); auto3d.clear(); upgraded = true;
 		}
 		if (auto it = kv.find("roms_folder"); it != kv.end()) roms_folder = it->second;
+		if (auto it = kv.find("game_version"); it != kv.end()) game_version = it->second;
 		num("arcade_coins", arcade_coin, -2, 0x18);
 		num("secret_character", secret, 0, 12);
 		if (secret != 9 && secret != 11 && secret != 12) secret = 0;
@@ -1170,6 +1172,7 @@ struct settings
 		if (!gpu3d_failed.empty()) fprintf(f, "gpu_3d_failed = %s\n", gpu3d_failed.c_str());
 		if (!gpu3d_failed.empty() || !auto3d.empty()) fprintf(f, "gpu_learnt_build = %s\n", BUILD);
 		if (!roms_folder.empty()) fprintf(f, "roms_folder = %s\n", roms_folder.c_str());
+		if (!game_version.empty()) fprintf(f, "game_version = %s\n", game_version.c_str());
 		fprintf(f, "online_name = %s\nonline_delay = %d\nonline_connection = %d\nonline_port = %d\n", online.name.c_str(), online.delay,
 				online.show_connection, online.port);
 		if (!online.address.empty()) fprintf(f, "online_address = %s\n", online.address.c_str());
@@ -1199,17 +1202,23 @@ struct settings
 bool first_launch(const std::string &data, const std::string &folder, romset::result &out, std::string &first_link)
 {
 	namespace fs = std::filesystem;
-	const fs::path own = fs::path(data) / "roms";
-	const fs::path roms = folder.empty() ? own : fs::path(folder), zip = roms / G.zip;
 	std::error_code ec;
+	// el set del juego en una carpeta: el suyo (G.zip) o, si no está, otro de sus sets de MAME (G.alt_zips)
+	auto set_in = [&](const fs::path &dir) {
+		if (fs::is_regular_file(dir / G.zip, ec)) return dir / G.zip;
+		for (int i = 0; i < G.n_alt_zips; i++) if (fs::is_regular_file(dir / G.alt_zips[i], ec)) return dir / G.alt_zips[i];
+		return dir / G.zip;
+	};
+	const fs::path own = fs::path(data) / "roms";
+	const fs::path roms = folder.empty() ? own : fs::path(folder), zip = set_in(roms);
 	std::string problem;
 	if (!folder.empty()) {
 		if (fs::is_regular_file(zip, ec)) fprintf(stderr, "the game from the ROM folder %s\n", roms.string().c_str());
 		else {
 			fprintf(stderr, "ROM folder: no %s in %s%s: looking in %s next\n", G.zip, roms.string().c_str(),
 					fs::is_directory(roms, ec) ? "" : " (no such folder)", own.string().c_str());
-			if (fs::is_regular_file(own / G.zip, ec)) {
-				romset::result r = romset::load((own / G.zip).string());
+			if (fs::is_regular_file(set_in(own), ec)) {
+				romset::result r = romset::load(set_in(own).string());
 				if (r.ok) { fprintf(stderr, "the game from %s\n", own.string().c_str()); out = std::move(r); return true; }
 				problem = r.error + "\n\n";
 			}
@@ -1224,8 +1233,8 @@ bool first_launch(const std::string &data, const std::string &folder, romset::re
 		problem = r.error + "\n\n";
 		if (!folder.empty()) {
 			dest = own;
-			if (fs::is_regular_file(own / G.zip, ec)) {
-				romset::result r2 = romset::load((own / G.zip).string());
+			if (fs::is_regular_file(set_in(own), ec)) {
+				romset::result r2 = romset::load(set_in(own).string());
 				if (r2.ok) { fprintf(stderr, "the ROM folder's set: %s; the game from %s\n", r.error.c_str(), own.string().c_str()); out = std::move(r2); return true; }
 			}
 		}
@@ -1486,6 +1495,7 @@ int main(int argc, char **argv)
 	const bool fullscreen = cfg.fullscreen;
 
 	romset::result roms;
+	if (!cfg.game_version.empty()) romset::prefer(cfg.game_version.c_str());   // (Arcade settings > Version)
 	if (players) {
 		// the player's ROM folder: the command line's, else VF2_ROMS, else settings.ini's
 		std::string roms_folder, from;
@@ -1527,7 +1537,10 @@ int main(int argc, char **argv)
 		}
 		fprintf(stderr, "(test) the match found chime: the game's coin sound, %.2f s\n", double(pcm.size() / 2) / coin_sound::RATE);
 	}
+	const std::string set_path = roms.path;   // (Arcade settings > Version: las versiones junto a él)
+	fprintf(stderr, "the game: version %s (%s board), from %s\n", roms.version, G.programs[roms.program].model2a ? "Model 2A" : "Model 2B", roms.path.c_str());
 	model2a m(std::move(roms));   // (recompiles the i960's program, unless VF2_INTERP)
+	bool relaunch = false;        // (Arcade settings > Version: el juego vuelve a empezar con la elegida, al salir)
 	if (arg_interp) m.use_interpreter();
 	if (m.recompiled()) {
 		const i960rec::native_stats &st = m.native_stats();
@@ -3891,6 +3904,32 @@ int main(int argc, char **argv)
 				} });
 		p.items.push_back({ tr::A_SERVICE, tr::A_SERVICE_HELP,
 			{}, {}, [&] { menu.close(); paused = false; g_test_pending = true; } });
+		// Version (Dead or Alive: sus sets de MAME): las que hay completas en el zip o junto a él; elegir una vuelve a
+		// empezar el juego con ella
+		if (G.n_programs > 1 && !set_path.empty()) {
+			const int playing = int(&m.program() - G.programs);
+			auto have = std::make_shared<std::vector<bool>>(romset::versions(set_path));
+			auto pick = std::make_shared<int>(playing);
+			p.items.push_back({ tr::A_ROMSET, tr::A_ROMSET_HELP,
+				[&, pick] { return std::string(G.programs[*pick].label); },
+				[&, pick, have](int d) {
+					for (int k = 1; k <= G.n_programs; k++) {
+						const int v = ((*pick + d * k) % G.n_programs + G.n_programs) % G.n_programs;
+						if (v < int(have->size()) && (*have)[v]) { *pick = v; break; }
+					}
+				},
+				[&, pick, playing] {
+					if (*pick == playing) return;
+					cfg.game_version = G.programs[*pick].label; cfg_dirty = true;
+					relaunch = true; running = false;
+				} });
+			p.items.back().below = [pick, playing, have] {
+				const int n = int(std::count(have->begin(), have->end(), true));
+				if (*pick != playing) return std::string(tr::A_ROMSET_APPLY);
+				return n < 2 ? std::string(tr::A_ROMSET_ONLY) : std::string();
+			};
+			p.items.back().good = [] { return true; };
+		}
 		p.items.push_back(back_item());
 		return p;
 	};
@@ -6355,5 +6394,12 @@ int main(int argc, char **argv)
 	g3.dev.reset();   // (the GPU's 3D before the renderer whose device it may share)
 	marker_done(true);
 	SDL_Quit();
+#if defined(__linux__) && !defined(__ANDROID__)
+	if (relaunch) {   // (Arcade settings > Version: el mismo programa, con los mismos argumentos)
+		fprintf(stderr, "starting again with version %s\n", cfg.game_version.c_str());
+		execv("/proc/self/exe", argv);
+		perror("execv");
+	}
+#endif
 	return 0;
 }

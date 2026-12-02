@@ -52,7 +52,7 @@ a cada pieza.
 | --- | --- | --- | --- | --- |
 | Sonic the Fighters | `games/sonicfighters` | `sonicfighters-v*` | 29859 | `sfight.zip` |
 | Fighting Vipers | `games/fvipers` | `fvipers-v*` | 34896 | `fvipers.zip` (Rev. D) |
-| Dead or Alive | `games/doa` | `doa-v*` | 37548 | `doa.zip` (Model 2B, Rev. C) |
+| Dead or Alive | `games/doa` | `doa-v*` | 37548 | `doa.zip` (2B Rev. C; también doab, doaa, doaab, doaae) |
 | Last Bronx | `games/lastbronx` | `lastbronx-v*` | 5245248 | `lastbrnx.zip` |
 | Virtual-On | `games/virtualon` | `virtualon-v*` | 38099 | `von.zip` (Export) |
 
