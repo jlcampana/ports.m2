@@ -155,11 +155,7 @@
 
 ### Next
 
-- Start on the user's own Xbox pad (045e:0b4e, SDL's generic mapping, sticks at -32768 at rest): to try with
-  the user (the padtest in the scratchpad).
-- Sonic: the drift against MAME.
-- None of the releases tried on a real Deck yet.
-- Virtual-On's versus is two linked boards ("Twin"): later, maybe through online play.
+In [`pending.md`](../pending.md) (2026-12-02).
 
 ### Done before
 

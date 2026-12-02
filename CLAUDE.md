@@ -66,11 +66,10 @@ driver de MAME se baja de GitHub (`src/mame/sega/model2*.cpp`).
 - Ejecutar los juegos desde `games/<juego>` (`build/bin/<exe>`): no hay `build/` en la raíz del repo (había un
   binario viejo de antes del monorepo que daba los fallos ya arreglados).
 
-## Estado (2026-11-28)
+## Estado y pendiente
 
-Los cuatro juegos funcionan y tienen release en el monorepo (pre-release, sin probar en una Deck
-real): sonicfighters-v0.3.0, fvipers-v0.3.0, doa-v0.2.0, lastbronx-v0.2.0. Pendiente:
-`docs/worklog.md` (Next).
+**Al empezar cada sesión, leer [`pending.md`](pending.md)**: el estado (versiones publicadas, qué hay
+instalado) y lo que queda por hacer. Se mantiene al día: lo hecho se quita de ahí y su historia va al worklog.
 
 Las carpetas antiguas `~/Projects/ports.sonicfighters`, `ports.fightingvipers` y `ports.doa` son clones de
 los repos archivados: ya no se trabaja en ellas (todo aquí). `ports.lastbronx` ya no existe. 
