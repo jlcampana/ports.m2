@@ -8,6 +8,7 @@ extern const game::option OPTIONS[] __attribute__((weak));
 extern const int N_OPTIONS_EXT __attribute__((weak));
 void frame(model2a &m, const int *v) __attribute__((weak));
 bool wide_2d(model2a &m) __attribute__((weak));
+bool in_fight(model2a &m) __attribute__((weak));
 }
 
 namespace {
@@ -81,6 +82,7 @@ info make()
 	if (&fvipers::N_OPTIONS_EXT) { g.options = fvipers::OPTIONS; g.n_options = fvipers::N_OPTIONS_EXT; g.frame = fvipers::frame; }
 	if (fvipers::wide_2d) g.wide_2d = fvipers::wide_2d;   // (pantalla ancha: el fondo de tiles a los lados solo en combate)
 	g.training_room = true;   // (Display > Stage)
+	if (fvipers::in_fight) g.in_fight = fvipers::in_fight;
 	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
 	return g;
 }

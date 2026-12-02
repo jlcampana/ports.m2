@@ -1598,6 +1598,7 @@ void model2a::run_frame()
 		m_sw = u8(m_sw & ~1);
 	}
 	if (game::get().frame) game::get().frame(*this, m_options);   // (ports.m2: los Extras del juego)
+	if (game::get().in_fight) m_video->m_room_gate = game::get().in_fight(*this);   // (la sala de entrenamiento, solo en combate)
 	if (m_ram_free_play && game::get().settings == game::arcade_settings::ram_coin) write_byte(program().coin_ram ? program().coin_ram : game::get().coin_ram, u8(coin_free_play()));
 	if (game::get().settings == game::arcade_settings::eeprom_block && game::get().eeprom.ram_image && free_play()) {   // (Virtual-On: its RAM copy too)
 		const game::eeprom_layout &e = game::get().eeprom;
@@ -3236,8 +3237,9 @@ int model2a::fill_sides(u32 *out, size_t stride, const u32 *edge, int gap, u32 *
 		}
 		int n = 0;
 		for (int y = 0; y < HEIGHT; y++) n += (col[y] & 0xffffff) == cand;
-		// (3 rows in 4: a title's logo reaching the edge in places, Virtual-On's, doesn't make it black)
-		fill[side] = n * 4 >= HEIGHT * 3 ? 0xff000000 | cand : 0xff000000;
+		// (2 rows in 3: a title's logo reaching the edge in places doesn't make it black; Virtual-On's SEGA as it slides
+		// in from the right leaves 72% of that edge white)
+		fill[side] = n * 3 >= HEIGHT * 2 ? 0xff000000 | cand : 0xff000000;
 	}
 	// painted sides: the screen recognised by its backdrop map
 	const screen_art *art = nullptr;

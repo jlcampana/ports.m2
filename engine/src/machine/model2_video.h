@@ -166,6 +166,8 @@ public:
 	void set_room(bool on) { m_room = on; }
 	bool room_shown(u64 frame) const { const u64 f = m_room_frame; return f && f <= frame + 1 && f + 2 >= frame; }
 	bool m_room = false;
+	// (the game says it's in a fight: game::info::in_fight, set each frame; without it, always)
+	std::atomic<bool> m_room_gate{ true };
 	std::atomic<u64> m_room_frame{ 0 };   // (the last frame drawn with it, +1: 0 none)
 	// (each object's place in the stage's frame, by its model address and its turn among this frame's objects with it:
 	// whether it has moved since it was first seen; one that hasn't is the stage's, a fence of its own)

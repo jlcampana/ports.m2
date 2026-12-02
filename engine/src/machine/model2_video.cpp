@@ -1415,7 +1415,7 @@ void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &dr
 	// Display > Stage, the training room: the main window's objects that aren't the fighters left out, a floor of ours
 	std::vector<u8> keep;
 	room_plan plan;
-	const bool room = m_room && room_classify(raster, keep, plan);
+	const bool room = m_room && m_room_gate && room_classify(raster, keep, plan);
 	if (room) m_room_frame = m_frame_number + 1;
 	for (int window = raster->cur_window; window >= 0; window--)
 	{
@@ -1508,6 +1508,27 @@ bool model2_video::room_classify(raster_state *raster, std::vector<u8> &keep, ro
 		group_of[i] = g;
 	}
 	if (groups.empty()) return false;
+	// (a prop of the stage turned only about its up axis, its up axis the stage's (ref, an object of the stage's turn):
+	// drawn scaled as the stage is, the stage scaled (Sonic the Fighters' ring ropes and posts, its lamp posts: at 1.29
+	// or 1.55, its fighters at 1), or several pieces with the one matrix (Fighting Vipers' cage, its pieces moved when
+	// a wall breaks). A fighter's part can stand upright too, but not scaled as such a stage, nor four of them drawn
+	// with one matrix)
+	std::vector<int> same_matrix(objs.size(), 0);
+	for (size_t i = 0; i < objs.size(); i++) {
+		if (!objs[i].polys || group_of[i] < 0) continue;
+		for (size_t j = 0; j < objs.size(); j++)
+			if (objs[j].polys && group_of[j] == group_of[i] && !memcmp(objs[i].m, objs[j].m, sizeof objs[i].m)) same_matrix[i]++;
+	}
+	auto prop_of = [&](size_t i, size_t ref) {
+		if (group_of[i] == group_of[ref]) return false;
+		const float *u = &objs[i].m[3], *ru = &objs[ref].m[3];
+		const float l = std::sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+		const float rl = std::sqrt(ru[0] * ru[0] + ru[1] * ru[1] + ru[2] * ru[2]);
+		if (!(l > 0) || !(rl > 0)) return false;
+		for (int r = 0; r < 3; r++) if (std::fabs(u[r] / l - ru[r] / rl) > 2e-3f) return false;
+		if (same_matrix[i] >= 4) return true;
+		return std::fabs(rl - 1.0f) >= 0.05f && std::fabs(l - 1.0f) >= 0.05f;
+	};
 	int root = 0;
 	// (the most pieces, far apart: a fighter's head and its hair share one turn, a ponytail's links a dozen close
 	// together, the stage's dozens or its pieces across the world; then the most polygons)
@@ -1515,15 +1536,24 @@ bool model2_video::room_classify(raster_state *raster, std::vector<u8> &keep, ro
 	auto score = [&](size_t k) { return float(pieces[k]) * std::log2(2.0f + extent[k]); };
 	for (size_t k = 1; k < groups.size(); k++)
 		if (score(k) > score(size_t(root)) || (score(k) == score(size_t(root)) && groups[k].first > groups[size_t(root)].first)) root = int(k);
+	// (that one the props of another (Fighting Vipers' cage seen from behind a wall: its pieces apart, the stage's all
+	// in one place): the stage is that other, the best of them as above)
+	{
+		int to = -1;
+		for (size_t k = 0; k < groups.size(); k++)
+			if (int(k) != root && groups[k].first >= 20 && pieces[k] >= 3 && prop_of(groups[size_t(root)].second, groups[k].second) && (to < 0 || score(k) > score(size_t(to)))) to = int(k);
+		if (to >= 0) root = to;
+	}
 	if (getenv("VF2_ROOM_LOG") && atol(getenv("VF2_ROOM_LOG")) == long(m_frame_number))
 		fprintf(stderr, "room: frame %llu: %zu groups, the stage's %d pieces, %d polygons\n", (unsigned long long)m_frame_number, groups.size(), pieces[size_t(root)], groups[size_t(root)].first);
 	if (groups[size_t(root)].first < 20 || pieces[size_t(root)] < 3) return false;
 	const raster_state::room_obj &R = objs[groups[size_t(root)].second];
 	// the fighters: the other objects with a few polygons or more, near their weighted middle
 	constexpr int MIN_POLYS = 1;
+	auto stage_prop = [&](size_t i) { return prop_of(i, groups[size_t(root)].second); };
 	std::vector<size_t> cand;
 	for (size_t i = 0; i < objs.size(); i++)
-		if (group_of[i] >= 0 && group_of[i] != root && objs[i].polys >= MIN_POLYS) cand.push_back(i);
+		if (group_of[i] >= 0 && group_of[i] != root && objs[i].polys >= MIN_POLYS && !stage_prop(i)) cand.push_back(i);
 	if (cand.empty()) return false;
 	float M[3];
 	for (int r = 0; r < 3; r++) {   // (each axis' weighted median)
@@ -1585,7 +1615,7 @@ bool model2_video::room_classify(raster_state *raster, std::vector<u8> &keep, ro
 	int kept = 0;
 	for (size_t i = 0; i < objs.size(); i++) {
 		if (group_of[i] < 0) continue;   // (another window's)
-		const bool fighter = group_of[i] != root && objs[i].polys >= MIN_POLYS && dist(objs[i].m) <= reach && moved(i);
+		const bool fighter = group_of[i] != root && objs[i].polys >= MIN_POLYS && !stage_prop(i) && dist(objs[i].m) <= reach && moved(i);
 		keep[i] = fighter;
 		if (fighter) kept += objs[i].polys;
 	}

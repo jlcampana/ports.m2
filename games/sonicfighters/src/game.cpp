@@ -7,6 +7,7 @@ namespace sfight {
 extern const game::option OPTIONS[] __attribute__((weak));
 extern const int N_OPTIONS_EXT __attribute__((weak));
 void frame(model2a &m, const int *v) __attribute__((weak));
+bool in_fight(model2a &m) __attribute__((weak));
 }
 
 namespace {
@@ -94,6 +95,8 @@ info make()
 	// Extras: los jefes del arcade jugables (src/extras.cpp)
 	if (&sfight::N_OPTIONS_EXT) { g.options = sfight::OPTIONS; g.n_options = sfight::N_OPTIONS_EXT; g.frame = sfight::frame; }
 	g.extras_help = "The arcade's hidden characters: Metal Sonic, Dr. Eggman and his robot, playable.";
+	g.training_room = true;   // (Display > Stage)
+	if (sfight::in_fight) g.in_fight = sfight::in_fight;
 	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
 	return g;
 }

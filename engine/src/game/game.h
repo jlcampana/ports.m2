@@ -153,8 +153,11 @@ struct info
 	bool (*wide_2d)(model2a &m) = nullptr;
 	bool wide_mirror = false;
 	// Display > Stage, the training room (model2_video::room_classify): checked in this game (the stage told from the
-	// fighters by the engine's rule: Last Bronx, Dead or Alive, Fighting Vipers)
+	// fighters by the engine's rule: Last Bronx, Dead or Alive, Fighting Vipers, Sonic the Fighters)
 	bool training_room = false;
+	// the training room only while this says the game is in a fight (nullptr: whenever the engine's rule finds one;
+	// Sonic the Fighters' ranking and story scenes have fighters on a stage too)
+	bool (*in_fight)(model2a &m) = nullptr;
 	// las piezas del HUD que van a los bordes en un combate ancho (Display > HUD at the edges), cuando wide_2d dice que
 	// hay escenario
 	const hud_zone *hud_zones = nullptr; int n_hud_zones = 0;

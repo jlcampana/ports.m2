@@ -155,18 +155,14 @@
 
 ### Next
 
-- (2026-12-01, pending) Virtual-On: the Controls page (its pad layout is fixed: say so), its Deck
-  package again; Last Bronx's Deck package again; push. Start on the user's own Xbox pad (045e:0b4e,
-  SDL's generic mapping, sticks at -32768 at rest): the padtest in the scratchpad, last.
-- (pending) The training stage (the user's: a plain room as DOA6's tutorial, the fighters only): needs
-  each game's fighters told from its stage (the free camera's m_fc_fighters, or by object address).
+- Start on the user's own Xbox pad (045e:0b4e, SDL's generic mapping, sticks at -32768 at rest): to try with
+  the user (the padtest in the scratchpad).
+- Sonic: the drift against MAME.
+- None of the releases tried on a real Deck yet.
+- Virtual-On's versus is two linked boards ("Twin"): later, maybe through online play.
 
-- **Virtual On** (`von`, Model 2B like Last Bronx; plays against the CPU in MAME 0.289): `games/virtualon`.
-  Twin sticks on a pad's two sticks (each stick one lever, its shot and turbo on the triggers or
-  shoulders). The arcade's versus is two linked boards ("Twin"): later, maybe through online play.
+### Done before
 
-1. Sonic: the drift against MAME; the controls page says Guard for Barrier.
-3. FV: the select's widescreen sides repeat bits of the grid.
 - **Bug (Sonic v0.1.0, reported by the user): no round time, rounds over at once.** `settings_from`
   no longer checks VF2's name, so Sonic's settings block passed as VF2's and the host's first-boot
   defaults (`set_assignment`: version 2.1, 3 rounds in versus) wrote VF2's places: bit 6 of 0x3351 is
@@ -202,8 +198,17 @@
     picture); the template polygon a fighter's (another window's viewport cut ours).
   No stage matrix or fighters found: the picture as the game draws it. Checked with m2run (`VF2_ROOM=1`,
   `VF2_ROOM_LOG=<frame>` lists the objects) in random fights of the three, and the game binary (DOA, GPU and CPU the
-  same picture). Sonic the Fighters (a ring, a lamp post and its arena's floor stay) and Virtual-On (no floor) aren't
-  on yet. `VF2_OBA_LOG=file`: every 30th frame's objects (model address, count, place).
+  same picture).
+  - (2026-12-02) **Sonic the Fighters** too. The stage's props turned only about its up axis (`prop_of`: their up axis
+    the stage's) are the stage's: drawn scaled as the stage (Sonic's ring ropes and posts, its lamp posts, at 1.29 or
+    1.55; its fighters at 1), or four or more pieces with one matrix (Fighting Vipers' cage, moved when a wall breaks:
+    it stayed). A stage chosen that is such props of another group (Fighting Vipers' cage seen from behind a wall, the
+    stage's pieces all in one place) gives way to that group.
+  - `game::info::in_fight`: the room only in a fight (Sonic: 0x500018 6 in a game, 8 in the demo's; Fighting Vipers:
+    0x500018 6 or 0x500030 10). Their ranking and Sonic's story scenes have fighters on a stage too. 0x500030 changes
+    between rounds: no good for this.
+  - Not for Virtual-On (its mechs 16 units tall, dozens apart; the stage's obstacles stop shots, hiding them would
+    show a fight that isn't the one played) nor Dynamite Cop (a beat 'em up through its levels). `VF2_OBA_LOG=file`: every 30th frame's objects (model address, count, place).
 
 
 - **Dynamite Cop** (2026-12-02, the user's wish; `games/dynamitecop`): the first beat 'em up, on Model 2A or 2B.
@@ -224,12 +229,13 @@
   Fighting Vipers' only icon is 48x48, so its icon is Honey's face from its square cover (the user's choice).
 - **Widescreen's sides** (2026-12-02, the user's report: tiles repeated on SEGA's logo and the titles), in `draw_2d`:
   - a screen of 2D alone (`polygons_shown() == 0`) isn't widened: its sides go by its edges (`fill_sides`: their
-    commonest colour if it has 3 rows in 4 of the column, else black). Dead or Alive's EPA notice and title,
+    commonest colour if it has 2 rows in 3 of the column, else black). Dead or Alive's EPA notice and title,
     Virtual-On's SEGA and title;
   - the 3D hidden at both edges by the 2D over it (19 rows in 20; Dead or Alive's title with its stage loading behind
     it) is a 4:3 screen too;
   - with 3D and no stage panorama, a side of the backdrop that's one colour at the edge (19 in 20) is that colour, the
     maps' parts over the 3D there taken out (Dynamite Cop's select: its tunnel is 3D, its portraits aren't repeated);
   - the framebuffer's screens (Last Bronx's SEGA, grey) get their sides as well (they were black).
-  Checked on all six games from the boot to the select, at 16:9, on the GPU and the CPU. Still: Virtual-On's SEGA as
-  it slides in (a second) has its right side black.
+  Checked on all six games from the boot to the select, at 16:9, on the GPU and the CPU. `fill_sides` takes the colour
+  with 2 rows in 3 of the edge (it was 3 in 4: Virtual-On's SEGA as it slides in leaves 72% of the right edge white,
+  that side was black for a second).

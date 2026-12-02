@@ -80,4 +80,9 @@ void frame(model2a &m, const int *v)
 	m.rom_code_changed(0x35400, 0x37a00 - 0x35400);
 }
 
+// Display > Stage, la sala de entrenamiento: solo en una partida (0x500018: 6, con 1 o 2 jugadores, rondas y sus
+// presentaciones incluidas) o en los combates de la demo (8); 4 la selección, 5 la intro, 9 el ranking, que también
+// tiene luchadores sobre un escenario. (0x500030 no: cambia entre rondas)
+bool in_fight(model2a &m) { const uint8_t s = m.peek8(0x500018); return s == 6 || s == 8; }
+
 } // namespace sfight

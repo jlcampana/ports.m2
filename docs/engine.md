@@ -31,7 +31,8 @@ Its versions are tags `<GAME_TAG>-vX.Y.Z`; the builds take the latest one (witho
   choice (`game_version` in settings.ini) starts the game again.
 - Board: `geo_mesh` (Last Bronx), `prot_0229` (Dead or Alive), `prot_5881` (the 315-5881 encryption's key:
   Dynamite Cop; `src/machine/prot5881.*`, MAME's device at 0x01d80000-0x01d9ffff).
-- Display: `training_room` (Display > Stage: the engine's training room, checked in the game).
+- Display: `training_room` (Display > Stage: the engine's training room, checked in the game), `in_fight` (it only
+  while this says the game is in a fight: a ranking or a story scene with fighters on a stage stays as it is).
 - Controls: `guard_name` (the third button's name; `guard_plain`: it isn't a guard at all, Dynamite Cop's
   Jump), `twin_stick` (Virtual-On): one player with two levers, IN1 the left and IN2 the right;
   player 1's pad drives both (its two sticks, LT/RT the shots, LB/RB the turbos), the keyboard's

@@ -81,4 +81,9 @@ void frame(model2a &m, const int *v)
 // 0x500030): en la selección, que también tiene una ventana 3D a todo lo ancho, se repetían sus retratos
 bool wide_2d(model2a &m) { return m.peek8(0x500030) == 9; }
 
+// Display > Stage, la sala de entrenamiento: solo en una partida (0x500018: 6, rondas y sus presentaciones incluidas;
+// 0x500030 cambia entre rondas) o en un combate de la demo (0x500030: 10); no en el ranking (15), que también tiene
+// luchadores sobre un escenario
+bool in_fight(model2a &m) { return m.peek8(0x500018) == 6 || m.peek8(0x500030) == 10; }
+
 } // namespace fvipers
