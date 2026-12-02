@@ -12,4 +12,5 @@ command -v pkg-config >/dev/null && pkg-config --exists sdl3 freetype2 zlib \
 	|| { echo "Missing dependencies: $M2/tools/linux/deps.sh" >&2; exit 1; }
 CXX=${CXX:-$(command -v clang++ >/dev/null && echo clang++ || echo g++)}
 mkdir -p build/tmp
+"$M2/tools/art/fetch-icon.sh"   # (el icono de SteamGridDB para la ventana: build/icon/icon.png)
 TMPDIR=$PWD/build/tmp make -j"$(nproc)" M2="$M2" CXX="$CXX" "$@"

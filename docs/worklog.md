@@ -215,3 +215,21 @@
   - `game::info::guard_plain`: the third button's name alone (Dynamite Cop's Jump isn't a guard).
   - `random_fighter.cpp`: the bounds checks no longer wrap round (`a + n <= size` with `a` read from another game's
     program near 0xffffffff: Dynamite Cop's game binary crashed at start).
+
+- **Icons from SteamGridDB** (2026-12-02, the user's wish): `engine/tools/art/fetch-icon.sh` puts the `icon` of
+  `dist/art.conf` in `build/icon/icon.png` (a .ico made PNG, its largest image; under 256 enlarged to 256; not versioned,
+  as the rest of SteamGridDB's art). `build.sh`, `container.sh` and `sdp-package.sh` run it; the package's `icon.png` and
+  the window's icon (main.cpp: `../icon/icon.png` beside the binary) are it, ours (`assets/icon/icon.png`) if it can't
+  be had. `install.sh` no longer downloads the icon (the package's). The URL can carry a crop, `#crop=x0,y0,x1,y1`:
+  Fighting Vipers' only icon is 48x48, so its icon is Honey's face from its square cover (the user's choice).
+- **Widescreen's sides** (2026-12-02, the user's report: tiles repeated on SEGA's logo and the titles), in `draw_2d`:
+  - a screen of 2D alone (`polygons_shown() == 0`) isn't widened: its sides go by its edges (`fill_sides`: their
+    commonest colour if it has 3 rows in 4 of the column, else black). Dead or Alive's EPA notice and title,
+    Virtual-On's SEGA and title;
+  - the 3D hidden at both edges by the 2D over it (19 rows in 20; Dead or Alive's title with its stage loading behind
+    it) is a 4:3 screen too;
+  - with 3D and no stage panorama, a side of the backdrop that's one colour at the edge (19 in 20) is that colour, the
+    maps' parts over the 3D there taken out (Dynamite Cop's select: its tunnel is 3D, its portraits aren't repeated);
+  - the framebuffer's screens (Last Bronx's SEGA, grey) get their sides as well (they were black).
+  Checked on all six games from the boot to the select, at 16:9, on the GPU and the CPU. Still: Virtual-On's SEGA as
+  it slides in (a second) has its right side black.

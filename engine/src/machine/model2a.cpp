@@ -2748,6 +2748,7 @@ void model2a::draw_picture(u32 *out, size_t stride, bool polygons, bool async, f
 		put_tiles(m_sys24_top, false);
 		if (out != &m_screen.pix(0))
 			for (int y = 0; y < HEIGHT * s; y++) memcpy(out + y * stride, &m_screen.pix(y), size_t(w * s) * 4);
+		if (x0) sides_into(out, stride);   // (Last Bronx's SEGA, grey: the sides too, not black)
 		return;
 	}
 	compose(out, stride, layer3d, x0, x1, smooth, m_pens[0], bdx, bdy);
@@ -2820,6 +2821,33 @@ void model2a::hud_to_edges(bitmap_rgb32 &b, int e)
 	}
 }
 
+// (draw_2d's) each side of the backdrop whose column at the arcade's edge is one colour (19 rows in 20 of it: stricter than
+// fill_sides, as it's under a fight's 3D too) all that colour, and the maps' parts over the 3D there taken out: what
+// draw_sides repeated
+void model2a::plain_sides(int e, int w)
+{
+	const u32 pen0 = m_pens[0];
+	for (int side = 0; side < 2; side++) {
+		const int x = side ? e + WIDTH - 1 : e;
+		auto at = [&](int y) { const u32 c = m_sys24.pix(y, x); return (c ? c : pen0) & 0xffffff; };
+		u32 cand = 0;
+		int votes = 0;
+		for (int y = 0; y < HEIGHT; y++) {
+			const u32 c = at(y);
+			if (!votes) cand = c, votes = 1; else votes += c == cand ? 1 : -1;
+		}
+		int n = 0;
+		for (int y = 0; y < HEIGHT; y++) n += at(y) == cand;
+		if (n * 20 < HEIGHT * 19) continue;
+		const int a = side ? e + WIDTH : 0, b = side ? w : e;
+		for (int y = 0; y < HEIGHT; y++) {
+			u32 *bd = &m_sys24.pix(y), *top = &m_sys24_top.pix(y);
+			std::fill(bd + a, bd + b, 0xff000000u | cand);
+			std::fill(top + a, top + b, 0u);
+		}
+	}
+}
+
 // The 2D at the arcade's resolution: m_sys24, the backdrop (maps 2 and 3, opaque); m_sys24_mid,
 // the layers over it under the 3D; m_sys24_top, the layers over the 3D. With the background
 // filter the backdrop softened too; for render_parts the backdrop padded.
@@ -2828,12 +2856,17 @@ void model2a::draw_2d(bool polygons, bool parts)
 	if (m_palette_dirty)
 		for (int i = 0; i < 0x1000; i++) set_pen(i);
 	const int s = m_scale, e = m_ext, w = WIDTH + 2 * e;
-	const bool wide = wide_frame() && (VF2_FEATURES || !game::get().wide_2d || game::get().wide_2d(*this));
+	const bool fc0 = polygons && m_video->freecam_on() && freecam_scene();
+	// a screen of 2D alone (no polygon in the 3D shown: SEGA's logo, a title, a select) isn't widened: its maps
+	// repeated at the sides gave the logo again, cut (Dead or Alive, Virtual-On); its sides go by its edges instead
+	// (fill_sides: their colour if it's one, else black)
+	const bool flat = !fc0 && m_video->polygons_shown() == 0;
+	bool wide = wide_frame() && !flat && (VF2_FEATURES || !game::get().wide_2d || game::get().wide_2d(*this));
 	const rectangle clip(0, WIDTH - 1, 0, HEIGHT - 1);
 	m_tiles.update(m_pens.data());
 	// the 2D at the arcade's resolution, its column 0 at e; in a wide frame the backdrop's maps
 	// (2 and 3) carry on to the sides, from the stage's panorama where it's known
-	const bool fc = polygons && m_video->freecam_on() && freecam_scene();   // (the free camera: no HUD, the backdrop moved)
+	const bool fc = fc0;   // (the free camera: no HUD, the backdrop moved)
 	const segas24_tile::panorama *pan = wide || fc ? find_panorama() : nullptr;
 	// the three bitmaps at once, each on a thread (the tiles' planes are only read)
 	const bool hud_off = (m_hud_hidden && game_mode() == 9) || fc;   // (Display > HUD Off, in a fight: maps 0 and 1 not drawn over the 3D)
@@ -2873,6 +2906,24 @@ void model2a::draw_2d(bool polygons, bool parts)
 		}
 	});
 	m_tiles.m_ox = 0;
+	// a wide frame with 3D whose backdrop is one colour at an edge (a title's plain ground behind a 3D logo): that side
+	// of it that colour, not its maps repeated (where there's no stage panorama, the panoramas being the stage's own)
+	// the 3D hidden at both of the arcade's edges by the 2D over it (Dead or Alive's title, its stage drawn behind it
+	// already): a 4:3 screen, its sides as such (the 3D at the sides would show what the cabinet never did)
+	if (wide && !fc && !room && e > 0) {
+		int covered = 0;
+		for (int y = 0; y < HEIGHT; y++) covered += (m_sys24_top.pix(y, e) != 0) + (m_sys24_top.pix(y, e + WIDTH - 1) != 0);
+		if (covered * 20 >= 2 * HEIGHT * 19) {
+			wide = false;
+			for (int y = 0; y < HEIGHT; y++)
+				for (bitmap_rgb32 *b : { &m_sys24, &m_sys24_top }) {
+					u32 *row = &b->pix(y);
+					std::fill(row, row + e, 0u);
+					std::fill(row + e + WIDTH, row + w, 0u);
+				}
+		}
+	}
+	if (wide && !fc && !room && !pan && e > 0) plain_sides(e, w);
 	{   // (online play: the players' names in place of their fighters', in the picture only; offline, a random fighter's)
 		std::lock_guard<std::mutex> lk(m_hud_mx);
 		const bool online = !m_hud_names[0].empty() || !m_hud_names[1].empty();
@@ -3185,7 +3236,8 @@ int model2a::fill_sides(u32 *out, size_t stride, const u32 *edge, int gap, u32 *
 		}
 		int n = 0;
 		for (int y = 0; y < HEIGHT; y++) n += (col[y] & 0xffffff) == cand;
-		fill[side] = n * 20 >= HEIGHT * 19 ? 0xff000000 | cand : 0xff000000;
+		// (3 rows in 4: a title's logo reaching the edge in places, Virtual-On's, doesn't make it black)
+		fill[side] = n * 4 >= HEIGHT * 3 ? 0xff000000 | cand : 0xff000000;
 	}
 	// painted sides: the screen recognised by its backdrop map
 	const screen_art *art = nullptr;

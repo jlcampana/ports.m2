@@ -88,9 +88,11 @@ CACHE="$GAME/build/local/art"
 mkdir -p "$CACHE"
 if [[ -f "$GAME/dist/art.conf" ]]; then
 	while read -r kind url; do
-		[[ -z "$kind" || "$kind" == \#* ]] && continue
+		[[ -z "$kind" || "$kind" == \#* || "$kind" == icon ]] && continue   # (el icono, de fetch-icon.sh)
 		[[ -s "$CACHE/$kind.png" ]] || curl -fsSL --max-time 60 -o "$CACHE/$kind.png" "$url" || log "Couldn't download the $kind"
 	done <"$GAME/dist/art.conf"
+	# (el icono ya en PNG: fetch-icon.sh pasa un .ico a PNG)
+	(cd "$GAME" && "$M2/tools/art/fetch-icon.sh") && [[ -s "$GAME/build/icon/icon.png" ]] && cp "$GAME/build/icon/icon.png" "$CACHE/icon.png"
 fi
 
 # 4. el paquete, como tools/package.sh de steamdeck.ports

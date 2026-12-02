@@ -29,6 +29,8 @@ if [[ "$($ENGINE image inspect --format '{{ index .Config.Labels "m2.dockerfile"
 	$ENGINE build --label m2.dockerfile="$SUM" -t "$IMG" "$M2/tools/docker"
 fi
 
+# el icono de SteamGridDB (build/icon/icon.png; sin él, el nuestro)
+"$M2/tools/art/fetch-icon.sh"
 # LICENSES.txt (las fuentes de SDL3, FreeType y zlib para sus licencias)
 "$M2/tools/release/licenses.sh" "$GAME/build/release/LICENSES.txt"
 # (monorepo: los tags del juego llevan su prefijo, TAG de dist/game.conf: sonicfighters-v0.3.0)

@@ -7,9 +7,10 @@ Makefile          M2 ?= ../../engine; GAME_TAG; GAME_EXE; GAME_DATA_SRC; GAME_SR
 src/game.cpp      game::get(): the ROM set and what the engine needs to know (engine/src/game/game.h)
 src/map.cpp       i960rec::map_text: the recompiler's address map (addresses only)
 src/extras.cpp    the Extras options and their frame()/frame_after() hooks (secrets), if any
-assets/icon/icon.png
+assets/icon/icon.png   ours, if SteamGridDB's (dist/art.conf's icon, fetched to build/icon/) can't be had
 dist/game.conf    NAME, DIR, EXE, ZIP, ZIP_MATCH, COMMENT, SGDB, TAG (read by the package's scripts)
-dist/art.conf     SteamGridDB CDN URLs (engine/tools/art/sgdb-urls.sh <id> > dist/art.conf)
+dist/art.conf     SteamGridDB CDN URLs (engine/tools/art/sgdb-urls.sh <id> > dist/art.conf); the icon's may
+                  carry #crop=x0,y0,x1,y1 (engine/tools/art/fetch-icon.sh)
 dist/README.txt   the package's README
 dist/extra/       copied into the package as it is (Last Bronx: convert-intro.sh)
 docs/worklog.md   the game's own log

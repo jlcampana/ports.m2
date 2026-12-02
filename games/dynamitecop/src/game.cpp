@@ -88,9 +88,6 @@ info make()
 	// INPUT_PORTS_START( dynamcop ): Punch 0x01, Kick 0x02, Jump 0x04
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Jump";
 	g.guard_name = "Jump"; g.guard_plain = true;   // (la página de controles: "Jump", "Jump + Punch"...)
-	// pantalla ancha: los fondos 2D (la selección de personaje y de misión) no siguen a los lados (su mapa repetido
-	// daba retratos cortados en los bordes); los combates son 3D y se ensanchan igual
-	g.wide_2d = [](model2a &) { return false; };
 	return g;
 }
 }

@@ -789,6 +789,7 @@ private:
 	// picture's rows y * s). The right side's column X goes in out's column X - gap. colours: plain
 	// colours put there, not drawn (returns 1); else drawn (2).
 	int fill_sides(u32 *out, size_t stride, const u32 *edge, int gap = 0, u32 *colours = nullptr);
+	void plain_sides(int e, int w);   // (draw_2d's: a plain backdrop's sides its colour)
 	void sides_into(u32 *out, size_t stride);   // fill_sides on a picture drawn whole
 	void wall_sides(u32 *out, size_t stride, int gap);   // "TRY NEXT STAGE"'s
 	std::vector<u8> m_culling_orig;   // the program's bytes the culling patches change, as they were

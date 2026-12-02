@@ -23,8 +23,9 @@
   others'). Checked: `m2run --frames-log` natively and `--interp`, 8,006 frames of another random game (seed 4)
   identical, all four versions.
 - The game binary: free play with Start alone (player select, mission select), from `dyndeka2b.zip` alone too; 57.5
-  frames/s on the i5-6500 (the board's rate). Widescreen: the fights are 3D and widen; the 2D backgrounds (the
-  selects) stay 4:3 (`wide_2d` false: their map repeated gave cut portraits at the sides).
+  frames/s on the i5-6500 (the board's rate). Widescreen: the engine's own rules (docs/worklog.md, 2026-12-02): the
+  title is 2D alone (its sides black, its ground), the player select's tunnel is 3D and widens, its portraits not
+  repeated.
 - Buttons: Punch, Kick, Jump (INPUT_PORTS_START( dynamcop )); the Controls page says "Jump" (`guard_plain`).
 - `unmapped accesses: w00f80000 x1` at boot.
 

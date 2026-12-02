@@ -117,10 +117,10 @@ if ((GET_ART)); then
 	mkdir -p "$ARTDIR"
 	for a in ${ART[@]+"${ART[@]}"}; do
 		read -r kind url <<<"$a"
+		[[ "$kind" == icon ]] && continue   # (el icono va en el paquete, icon.png, ya en PNG: fetch-icon.sh)
 		f="$ARTDIR/$kind.${url##*.}"
 		[[ -s "$f" ]] || curl -fsSL --max-time 60 -o "$f" "$url" || { rm -f "$f"; warn "Couldn't download the $kind from SteamGridDB"; }
 	done
-	[[ -s "$ARTDIR/icon.png" ]] && ICON="$ARTDIR/icon.png"
 fi
 DESKTOP="$DEST/$EXE.desktop"
 cat >"$DESKTOP" <<EOF

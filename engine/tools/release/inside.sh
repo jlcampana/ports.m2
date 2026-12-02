@@ -30,7 +30,8 @@ cp $B/bin/$EXE "$P/$EXE" && strip "$P/$EXE"
 cp -L $DEPS/lib/libSDL3.so.0 "$P/lib/"
 cp -R "$M2/assets/ui" "$M2/assets/fonts" "$P/assets/"
 [ -d assets ] && cp -R assets/. "$P/assets/"
-cp assets/icon/icon.png "$P/icon.png"
+# (el icono de SteamGridDB que bajó container.sh, si lo hay; si no, el nuestro)
+if [ -s build/icon/icon.png ]; then cp build/icon/icon.png "$P/icon.png"; else cp assets/icon/icon.png "$P/icon.png"; fi
 printf '#!/bin/sh\n# Lanzador (para Steam y el menú): arranca el juego desde su carpeta, donde guarda sus ajustes.\ncd "$(dirname "$0")" && exec ./%s "$@"\n' "$EXE" > "$P/$DIR.sh"
 cp "$M2/tools/release/install.sh" "$M2/tools/release/steam-art.py" $D/LICENSES.txt dist/game.conf "$P/"
 [ -f dist/art.conf ] && cp dist/art.conf "$P/"

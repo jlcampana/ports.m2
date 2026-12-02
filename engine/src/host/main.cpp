@@ -1822,8 +1822,10 @@ int main(int argc, char **argv)
 	auto is_fullscreen = [&] { return fs_win_on || (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) != 0; };
 	SDL_DestroyProperties(wp);
 	if (!win) return fail(tr::line(tr::FAIL_WINDOW, { { "why", SDL_GetError() } }));
-	// el icono de la ventana: icon.png junto al binario (el paquete), o assets/icon/icon.png del juego (su repo)
+	// el icono de la ventana: icon.png junto al binario (el paquete), o el de SteamGridDB que bajó build.sh
+	// (build/icon/icon.png) o assets/icon/icon.png del juego (su repo)
 	for (const std::string &f : { std::string(SDL_GetBasePath() ? SDL_GetBasePath() : "") + "icon.png",
+			std::string(SDL_GetBasePath() ? SDL_GetBasePath() : "") + "../icon/icon.png",
 			std::string(SDL_GetBasePath() ? SDL_GetBasePath() : "") + "../../assets/icon/icon.png", find_assets(data) + "/icon/icon.png" })
 		if (SDL_Surface *ic = SDL_LoadSurface(f.c_str())) { SDL_SetWindowIcon(win, ic); SDL_DestroySurface(ic); break; }
 	SDL_HideCursor();
