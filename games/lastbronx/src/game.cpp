@@ -54,6 +54,7 @@ info make()
 	g.programs = PROGRAMS; g.n_programs = 3;
 	g.roms = ROMS; g.n_roms = int(sizeof ROMS / sizeof ROMS[0]);
 	g.geo_mesh = true;
+	g.training_room = true;   // (Display > Stage)
 	g.wide_mirror = true;
 	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
 	g.trail_textures = TRAILS; g.n_trail_textures = 1;   // (pantalla ancha: sin panoramas, los lados del fondo en espejo)

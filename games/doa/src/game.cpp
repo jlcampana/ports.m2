@@ -110,6 +110,7 @@ info make()
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Hold";
 	if (&doa::N_OPTIONS_EXT) { g.options = doa::OPTIONS; g.n_options = doa::N_OPTIONS_EXT; g.frame = doa::frame; }
 	if (doa::wide_2d) g.wide_2d = doa::wide_2d;
+	g.training_room = true;   // (Display > Stage)
 	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
 	return g;
 }

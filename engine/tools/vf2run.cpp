@@ -231,6 +231,7 @@ int main(int argc, char **argv)
 	romset::result roms = romset::load(argv[1]);
 	if (!roms.ok) { fprintf(stderr, "%s\n", roms.error.c_str()); return 1; }
 	model2a m(std::move(roms));
+	if (getenv("VF2_ROOM")) m.set_room(true);   // (tests: Display > Stage, the training room)
 	if (no_3d) m.set_draw_3d(false);   // (Last Bronx: medir la emulación sin el 3D en la CPU)
 	if (const char *hn = getenv("VF2_HUD_NAMES")) {   // (tests: "P1NAME,P2NAME" under the energy bars, as netplay shows them)
 		const std::string v = hn;

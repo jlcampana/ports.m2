@@ -29,6 +29,7 @@ Its versions are tags `<GAME_TAG>-vX.Y.Z`; the builds take the latest one (witho
   chosen in Menu > Arcade settings > Version is loaded from them (or from a merged zip) by CRC; the
   choice (`game_version` in settings.ini) starts the game again.
 - Board: `geo_mesh` (Last Bronx), `prot_0229` (Dead or Alive).
+- Display: `training_room` (Display > Stage: the engine's training room, checked in the game).
 - Controls: `twin_stick` (Virtual-On): one player with two levers, IN1 the left and IN2 the right;
   player 1's pad drives both (its two sticks, LT/RT the shots, LB/RB the turbos), the keyboard's
   player 1 and 2 keys the left and right lever.

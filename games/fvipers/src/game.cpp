@@ -80,6 +80,7 @@ info make()
 	g.settings = arcade_settings::backup_vf2; g.free_play_coin = 26; g.assign_end = 0x5d;
 	if (&fvipers::N_OPTIONS_EXT) { g.options = fvipers::OPTIONS; g.n_options = fvipers::N_OPTIONS_EXT; g.frame = fvipers::frame; }
 	if (fvipers::wide_2d) g.wide_2d = fvipers::wide_2d;   // (pantalla ancha: el fondo de tiles a los lados solo en combate)
+	g.training_room = true;   // (Display > Stage)
 	g.hud_zones = HUD; g.n_hud_zones = int(sizeof HUD / sizeof HUD[0]);
 	return g;
 }

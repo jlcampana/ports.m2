@@ -2772,11 +2772,23 @@ void model2a::draw_2d(bool polygons, bool parts)
 	const segas24_tile::panorama *pan = wide || fc ? find_panorama() : nullptr;
 	// the three bitmaps at once, each on a thread (the tiles' planes are only read)
 	const bool hud_off = (m_hud_hidden && game_mode() == 9) || fc;   // (Display > HUD Off, in a fight: maps 0 and 1 not drawn over the 3D)
+	// Display > Stage, the training room in a fight: the backdrop's maps (2 and 3, under and over the 3D) out, a plain
+	// wall in their place (darker up, the floor's colour at the bottom)
+	const bool room = polygons && m_video->room_shown(m_frame_number);
 	m_tiles.m_ox = e;
 	parallel_tasks(3, [&](int task) {
 		const rectangle all(0, w - 1, 0, HEIGHT - 1);
 		if (task == 0) {
 			m_sys24.fill(0, all);
+			if (room) {
+				for (int y = 0; y < HEIGHT; y++) {
+					const float t = float(y) / float(HEIGHT - 1);
+					const u32 c = 0xff000000u | u32(14 + 26 * t) << 16 | u32(18 + 28 * t) << 8 | u32(28 + 34 * t);
+					u32 *row = &m_sys24.pix(y);
+					for (int x = 0; x < w; x++) row[x] = c;
+				}
+				return;
+			}
 			for (int layer = 3; layer >= 2; layer--) {
 				if (fc && m_tiles.can_shift(layer << 1)) { m_tiles.draw_shifted(m_sys24, layer << 1, segas24_tile::DRAW_OPAQUE, wide ? e : 0, pan, m_fc_dx, m_fc_dy); continue; }
 				m_tiles.draw(m_sys24, clip, layer << 1, 0, segas24_tile::DRAW_OPAQUE);
@@ -2788,7 +2800,7 @@ void model2a::draw_2d(bool polygons, bool parts)
 				m_tiles.draw(m_sys24_mid, clip, layer << 1, 0, 0);
 		} else {
 			m_sys24_top.fill(0, all);
-			for (int layer = 3; layer >= (hud_off ? 2 : 0); layer--) {
+			for (int layer = room ? 1 : 3; layer >= (hud_off ? 2 : 0); layer--) {
 				if (fc && m_tiles.can_shift(layer << 1)) { m_tiles.draw_shifted(m_sys24_top, (layer << 1) | 1, 0, wide ? e : 0, pan, m_fc_dx, m_fc_dy); continue; }
 				m_tiles.draw(m_sys24_top, clip, (layer << 1) | 1, 0, 0);
 				if (wide && layer >= 2) m_tiles.draw_sides(m_sys24_top, (layer << 1) | 1, 0, e, pan, game::get().wide_mirror);

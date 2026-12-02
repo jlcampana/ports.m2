@@ -823,6 +823,9 @@ void model2_video::model2_3d_process_polygon(raster_state *raster, u32 attr)
 			poly->texlod = object.texlod;
 			poly->build = raster->build_tint;
 			poly->hue = raster->hue;
+			poly->oba = raster->oba;
+			poly->obj = raster->cur_obj;
+			if (raster->cur_obj >= 0 && size_t(raster->cur_obj) < raster->objs.size()) raster->objs[size_t(raster->cur_obj)].polys++;
 
 			/* set the viewport */
 			poly->viewport[0] = raster->viewport[0];
@@ -913,6 +916,7 @@ void model2_renderer::prepare(polygon *poly, const rectangle &cliprect, model2_v
 	extra.lumabase = (poly->texheader[1] & 0xff) << 7;
 	extra.colorbase = (poly->texheader[3] >> 6) & 0x3ff;
 	extra.luma = poly->luma;
+	extra.oba = poly->oba;
 	extra.texlod = poly->texlod;
 
 	if (renderer & 2)
@@ -1302,6 +1306,8 @@ void model2_video::render_frame_start(raster_state *raster)
 	raster->polygon_z = 1e10;
 
 	raster->cur_window = 0;
+	raster->objs.clear();
+	raster->cur_obj = -1;
 }
 
 // MAME's render_polygons: the polygons in their order, into a picture (the renderer's destmap,
@@ -1391,11 +1397,26 @@ void model2_video::flicker_steady(std::vector<drawn_poly> &drawn, u64 frame)
 		drawn.insert(drawn.begin() + std::ptrdiff_t(std::min(add[k].first, drawn.size())), add[k].second);
 }
 
+// (Display > Stage, the training room: room_classify)
+struct model2_video::room_plan
+{
+	float T[3], X[3], U[3], Z[3];   // the stage's origin and its axes (unit), in the camera's space
+	float h = 0;                    // the floor's height along U
+	float mid[2] = { 0, 0 };        // the fighters' middle on the floor (along X, Z)
+	float fx = 1, fy = 1;           // the window's focus
+	int tmpl = -1;                  // a fighter's polygon (its window's viewport, centre and zoom for ours)
+};
+
 void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &drawn, u64 frame)
 {
 	int32_t z;
 	const rectangle cliprect(0, 495 + 2 * m_ext, 0, 383);   // prepare() clips the viewports in arcade pixels
 	drawn.clear();
+	// Display > Stage, the training room: the main window's objects that aren't the fighters left out, a floor of ours
+	std::vector<u8> keep;
+	room_plan plan;
+	const bool room = m_room && room_classify(raster, keep, plan);
+	if (room) m_room_frame = m_frame_number + 1;
 	for (int window = raster->cur_window; window >= 0; window--)
 	{
 		/* go through the Z levels, and render each bucket */
@@ -1410,7 +1431,7 @@ void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &dr
 				/* and loop clipping and rendering each polygon */
 				while (poly != nullptr)
 				{
-					if (poly->window == window)
+					if (poly->window == window && !(room && poly->obj >= 0 && size_t(poly->obj) < keep.size() && !keep[size_t(poly->obj)]))
 					{
 						/* project and render */
 						model2_3d_project(poly);
@@ -1422,6 +1443,7 @@ void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &dr
 			}
 		}
 	}
+	if (room) room_floor(raster, plan, cliprect, drawn);
 	if (m_soft_trails && game::get().n_trail_textures)   // Display > Translucent trails
 		for (drawn_poly &d : drawn)
 			if (d.renderer & 2)
@@ -1430,6 +1452,280 @@ void model2_video::build_drawn(raster_state *raster, std::vector<drawn_poly> &dr
 	static const bool no_flicker = getenv("VF2_NO_FLICKER") != nullptr;   // (tests: the game's flicker as it is)
 	if (!no_flicker) flicker_steady(drawn, frame);
 	if (m_view) apply_view(drawn);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Display > Stage: the training room (the user's wish, as Dead or Alive 6's tutorial): in a fight's main window only
+// the fighters are drawn, on a plain floor with a grid of our own; the 2D backdrop goes too (model2a). Nothing the game
+// runs changes. Generic, no table per game:
+//   - the stage: the objects drawn with the rotation most of the window's polygons are drawn with (its scenery: its
+//     pieces each in their place, all turned as its world is; Dead or Alive's, Last Bronx's one matrix)
+//   - the fighters: the other objects near where most of those are (the weighted middle of their places, within a
+//     few times their spread, by polygons); a far prop of its own, out. Their shadows (flattened) stay.
+//     The geometrizer's direct data (Last Bronx's weapon trails) stays.
+//   - the floor: the stage matrix's up axis; its height the one most of the stage's polygons facing up are at.
+// No fight (no stage matrix with many polygons, or no fighters): the picture as the game draws it.
+// ---------------------------------------------------------------------------------------------
+
+
+bool model2_video::room_classify(raster_state *raster, std::vector<u8> &keep, room_plan &plan)
+{
+	const auto &objs = raster->objs;
+	keep.assign(objs.size(), 1);
+	if (objs.empty()) return false;
+	auto main_window = [&](const raster_state::room_obj &o) { return o.vp[2] - o.vp[0] >= 400 && std::abs(o.vp[3] - o.vp[1]) >= 300; };
+	// the stage's turn: the rotation most polygons are drawn with (its pieces each have their place, all the same turn)
+	std::vector<std::pair<int, size_t>> groups;   // (polygons, an object with it)
+	std::vector<int> pieces;                       // (its objects that drew something)
+	std::vector<float> extent;                     // (how far apart they are)
+	std::vector<int> group_of(objs.size(), -1);
+	// (the turn without its scale: each axis made unit; Fighting Vipers draws its stage's pieces with and without one)
+	std::vector<std::array<float, 9>> turn(objs.size());
+	for (size_t i = 0; i < objs.size(); i++)
+		for (int a = 0; a < 3; a++) {
+			const float *v = &objs[i].m[3 * a];
+			const float l = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+			for (int r = 0; r < 3; r++) turn[i][size_t(3 * a + r)] = l > 0 ? v[r] / l : 0;
+		}
+	auto same_turn = [&](size_t a, size_t b) {
+		for (size_t r = 0; r < 9; r++) if (std::fabs(turn[a][r] - turn[b][r]) > 2e-3f) return false;
+		return true;
+	};
+	for (size_t i = 0; i < objs.size(); i++) {
+		if (!main_window(objs[i])) continue;
+		int g = -1;
+		for (size_t k = 0; k < groups.size(); k++)
+			if (same_turn(groups[k].second, i)) { g = int(k); break; }
+		if (g < 0) { g = int(groups.size()); groups.push_back({ 0, i }); pieces.push_back(0); }
+		groups[size_t(g)].first += objs[i].polys;
+		if (objs[i].polys) pieces[size_t(g)]++;
+		if (objs[i].polys) {
+			const float *a = objs[groups[size_t(g)].second].m, *b = objs[i].m;
+			const float d = std::sqrt((a[9] - b[9]) * (a[9] - b[9]) + (a[10] - b[10]) * (a[10] - b[10]) + (a[11] - b[11]) * (a[11] - b[11]));
+			if (size_t(g) >= extent.size()) extent.resize(size_t(g) + 1, 0.0f);
+			extent[size_t(g)] = std::max(extent[size_t(g)], d);
+		}
+		group_of[i] = g;
+	}
+	if (groups.empty()) return false;
+	int root = 0;
+	// (the most pieces, far apart: a fighter's head and its hair share one turn, a ponytail's links a dozen close
+	// together, the stage's dozens or its pieces across the world; then the most polygons)
+	extent.resize(groups.size(), 0.0f);
+	auto score = [&](size_t k) { return float(pieces[k]) * std::log2(2.0f + extent[k]); };
+	for (size_t k = 1; k < groups.size(); k++)
+		if (score(k) > score(size_t(root)) || (score(k) == score(size_t(root)) && groups[k].first > groups[size_t(root)].first)) root = int(k);
+	if (getenv("VF2_ROOM_LOG") && atol(getenv("VF2_ROOM_LOG")) == long(m_frame_number))
+		fprintf(stderr, "room: frame %llu: %zu groups, the stage's %d pieces, %d polygons\n", (unsigned long long)m_frame_number, groups.size(), pieces[size_t(root)], groups[size_t(root)].first);
+	if (groups[size_t(root)].first < 20 || pieces[size_t(root)] < 3) return false;
+	const raster_state::room_obj &R = objs[groups[size_t(root)].second];
+	// the fighters: the other objects with a few polygons or more, near their weighted middle
+	constexpr int MIN_POLYS = 1;
+	std::vector<size_t> cand;
+	for (size_t i = 0; i < objs.size(); i++)
+		if (group_of[i] >= 0 && group_of[i] != root && objs[i].polys >= MIN_POLYS) cand.push_back(i);
+	if (cand.empty()) return false;
+	float M[3];
+	for (int r = 0; r < 3; r++) {   // (each axis' weighted median)
+		std::vector<std::pair<float, int>> v;
+		int total = 0;
+		for (size_t i : cand) { v.push_back({ objs[i].m[9 + r], objs[i].polys }); total += objs[i].polys; }
+		std::sort(v.begin(), v.end());
+		int acc = 0;
+		M[r] = v.back().first;
+		for (auto &e : v) { acc += e.second; if (2 * acc >= total) { M[r] = e.first; break; } }
+	}
+	auto dist = [&](const float *m) { const float a = m[9] - M[0], b = m[10] - M[1], c = m[11] - M[2]; return std::sqrt(a * a + b * b + c * c); };
+	std::vector<std::pair<float, int>> spread;
+	int total = 0;
+	for (size_t i : cand) { spread.push_back({ dist(objs[i].m), objs[i].polys }); total += objs[i].polys; }
+	std::sort(spread.begin(), spread.end());
+	float S = spread.back().first;
+	{ int acc = 0; for (auto &e : spread) { acc += e.second; if (2 * acc >= total) { S = e.first; break; } } }
+	const float reach = std::max(4.0f * S, 1e-3f);
+	// (each object's place in the stage's frame: the stage's matrix undone; one that hasn't moved since it was first
+	// seen is the stage's too (Fighting Vipers' fence), a fighter's parts move from the first frames)
+	float Ri[9];
+	{
+		const float *m = R.m;   // (columns: m[0..2] X, m[3..5] Y, m[6..8] Z)
+		const float a = m[0], b = m[3], c = m[6], d = m[1], e = m[4], f = m[7], g = m[2], h = m[5], k = m[8];
+		const float det = a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g);
+		const float id = std::fabs(det) > 1e-12f ? 1.0f / det : 0.0f;
+		// (Ri as rows: world = Ri * (camera - T))
+		Ri[0] = (e * k - f * h) * id; Ri[1] = (c * h - b * k) * id; Ri[2] = (b * f - c * e) * id;
+		Ri[3] = (f * g - d * k) * id; Ri[4] = (a * k - c * g) * id; Ri[5] = (c * d - a * f) * id;
+		Ri[6] = (d * h - e * g) * id; Ri[7] = (b * g - a * h) * id; Ri[8] = (a * e - b * d) * id;
+	}
+	std::unordered_map<u32, int> nth;
+	auto moved = [&](size_t i) {
+		const float *m = objs[i].m;
+		const float t[3] = { m[9] - R.m[9], m[10] - R.m[10], m[11] - R.m[11] };
+		float rel[6];
+		for (int r = 0; r < 3; r++) {
+			rel[r] = Ri[3 * r] * t[0] + Ri[3 * r + 1] * t[1] + Ri[3 * r + 2] * t[2];
+			rel[3 + r] = Ri[3 * r] * m[0] + Ri[3 * r + 1] * m[1] + Ri[3 * r + 2] * m[2];
+		}
+		const u64 key = u64(objs[i].oba) << 8 | u64(nth[objs[i].oba]++ & 0xff);
+		auto it = m_room_seen.find(key);
+		if (it == m_room_seen.end() || it->second.last + 90 < m_frame_number) {   // (new, or not seen for a while)
+			room_seen rs;
+			memcpy(rs.rel, rel, sizeof rel); rs.moved = false; rs.last = m_frame_number;
+			m_room_seen[key] = rs;
+			return false;
+		}
+		room_seen &rs = it->second;
+		rs.last = m_frame_number;
+		if (!rs.moved) {
+			const float tol = 1e-3f * std::max(1.0f, std::fabs(rs.rel[0]) + std::fabs(rs.rel[1]) + std::fabs(rs.rel[2]));
+			for (int r = 0; r < 6; r++) if (std::fabs(rel[r] - rs.rel[r]) > (r < 3 ? tol : 1e-3f)) rs.moved = true;
+		}
+		return rs.moved;
+	};
+	if (m_room_seen.size() > 20000) m_room_seen.clear();
+	int kept = 0;
+	for (size_t i = 0; i < objs.size(); i++) {
+		if (group_of[i] < 0) continue;   // (another window's)
+		const bool fighter = group_of[i] != root && objs[i].polys >= MIN_POLYS && dist(objs[i].m) <= reach && moved(i);
+		keep[i] = fighter;
+		if (fighter) kept += objs[i].polys;
+	}
+	static const long room_log = getenv("VF2_ROOM_LOG") ? atol(getenv("VF2_ROOM_LOG")) : -1;   // (tests: a frame's objects)
+	if (room_log >= 0 && u64(room_log) == m_frame_number) {
+		fprintf(stderr, "room: frame %llu, root group %d (%d polygons), middle %.2f %.2f %.2f, spread %.2f, kept %d\n", (unsigned long long)m_frame_number, root, groups[size_t(root)].first, M[0], M[1], M[2], S, kept);
+		for (size_t i = 0; i < objs.size(); i++) {
+			const auto &o = objs[i];
+			fprintf(stderr, "  %08x g%-3d p%-4d k%d w%d T %7.2f %7.2f %7.2f  X %5.2f %5.2f %5.2f  Y %5.2f %5.2f %5.2f  Z %5.2f %5.2f %5.2f\n", o.oba, group_of[i], o.polys, keep[i], o.window,
+				o.m[9], o.m[10], o.m[11], o.m[0], o.m[1], o.m[2], o.m[3], o.m[4], o.m[5], o.m[6], o.m[7], o.m[8]);
+		}
+	}
+	if (kept < 120) { keep.assign(objs.size(), 1); return false; }
+	// the stage's axes
+	auto unit = [](const float *a, float *o) { const float l = std::sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); for (int r = 0; r < 3; r++) o[r] = l > 0 ? a[r] / l : 0; return l > 0; };
+	if (!unit(&R.m[0], plan.X) || !unit(&R.m[3], plan.U) || !unit(&R.m[6], plan.Z)) { keep.assign(objs.size(), 1); return false; }
+	for (int r = 0; r < 3; r++) plan.T[r] = R.m[9 + r];
+	plan.fx = R.fx ? R.fx : 1; plan.fy = R.fy ? R.fy : 1;
+	// the floor's height: the stage's polygons that face along U, by their area (in the camera's space), the most
+	std::vector<std::pair<float, float>> hs;   // (height, area)
+	int tmpl_area = -1;
+	float fighters_lo = 1e30f, fighters_hi = -1e30f;
+	for (int i = 0; i < raster->poly_list_index; i++) {
+		const polygon &p = raster->poly_list[i];
+		if (p.obj < 0 || size_t(p.obj) >= objs.size() || group_of[size_t(p.obj)] < 0 || p.num_vertices < 3) continue;
+		// (the template for ours: a fighter's polygon, the window they're in, with the largest viewport)
+		if (keep[size_t(p.obj)]) {
+			const int area = (p.viewport[2] - p.viewport[0]) * std::abs(p.viewport[3] - p.viewport[1]);
+			if (plan.tmpl < 0 || area > tmpl_area) { plan.tmpl = i; tmpl_area = area; }
+		}
+		float P[8][3];
+		for (int k = 0; k < p.num_vertices; k++) {
+			P[k][0] = p.v[k].x / plan.fx; P[k][1] = p.v[k].y / plan.fy; P[k][2] = p.v[k].pz;
+		}
+		auto along = [&](const float *q) { return (q[0] - plan.T[0]) * plan.U[0] + (q[1] - plan.T[1]) * plan.U[1] + (q[2] - plan.T[2]) * plan.U[2]; };
+		if (keep[size_t(p.obj)]) {
+			for (int k = 0; k < p.num_vertices; k++) { const float a = along(P[k]); fighters_lo = std::min(fighters_lo, a); fighters_hi = std::max(fighters_hi, a); }
+			continue;
+		}
+		if (group_of[size_t(p.obj)] != root) continue;
+		const float a0 = P[1][0] - P[0][0], a1 = P[1][1] - P[0][1], a2 = P[1][2] - P[0][2];
+		const float b0 = P[2][0] - P[0][0], b1 = P[2][1] - P[0][1], b2 = P[2][2] - P[0][2];
+		const float n0 = a1 * b2 - a2 * b1, n1 = a2 * b0 - a0 * b2, n2 = a0 * b1 - a1 * b0;
+		const float nl = std::sqrt(n0 * n0 + n1 * n1 + n2 * n2);
+		if (!(nl > 0) || !std::isfinite(nl)) continue;
+		if (std::fabs((n0 * plan.U[0] + n1 * plan.U[1] + n2 * plan.U[2]) / nl) < 0.97f) continue;
+		hs.push_back({ along(P[0]), nl });
+	}
+	if (plan.tmpl < 0 || !(fighters_hi > fighters_lo)) { keep.assign(objs.size(), 1); return false; }
+	// the grid's square: one unit of the games' worlds (a metre, near enough: their fighters are 1.3 to 1.7 tall)
+	m_room_cell = 1.0f;
+	const float cell = m_room_cell;
+	bool got = false;
+	if (!hs.empty()) {
+		std::sort(hs.begin(), hs.end());
+		float best = 0;
+		for (size_t a = 0; a < hs.size(); a++) {   // (the height with the most area within a tenth of a square)
+			float sum = 0;
+			for (size_t b = a; b < hs.size() && hs[b].first - hs[a].first <= 0.1f * cell; b++) sum += hs[b].second;
+			if (sum > best) { best = sum; plan.h = hs[a].first; got = true; }
+		}
+	}
+	// (none, or one neither end of the fighters is near (the feet: the lowest along U, or the highest when U points
+	// down): under their lowest point)
+	if (!got || std::min(std::fabs(plan.h - fighters_lo), std::fabs(plan.h - fighters_hi)) > 0.6f * cell) plan.h = fighters_lo;
+	const float mc[3] = { M[0] - plan.T[0], M[1] - plan.T[1], M[2] - plan.T[2] };
+	plan.mid[0] = mc[0] * plan.X[0] + mc[1] * plan.X[1] + mc[2] * plan.X[2];
+	plan.mid[1] = mc[0] * plan.Z[0] + mc[1] * plan.Z[1] + mc[2] * plan.Z[2];
+	return true;
+}
+
+void model2_video::room_floor(raster_state *raster, const room_plan &plan, const rectangle &cliprect, std::vector<drawn_poly> &drawn)
+{
+	const float cell = m_room_cell > 0 ? m_room_cell : 1.0f;
+	const polygon &tp = raster->poly_list[plan.tmpl];
+	if (getenv("VF2_ROOM_LOG") && atol(getenv("VF2_ROOM_LOG")) == long(m_frame_number))
+		fprintf(stderr, "room plan: T %.2f %.2f %.2f X %.2f %.2f %.2f U %.2f %.2f %.2f Z %.2f %.2f %.2f h %.2f mid %.2f %.2f f %.1f %.1f\n",
+			plan.T[0], plan.T[1], plan.T[2], plan.X[0], plan.X[1], plan.X[2], plan.U[0], plan.U[1], plan.U[2], plan.Z[0], plan.Z[1], plan.Z[2], plan.h, plan.mid[0], plan.mid[1], plan.fx, plan.fy);
+	const float near_z = 0.3f * cell;
+	// a quad on the floor (its corners in floor coordinates, along X and Z), clipped at the near plane, in this colour
+	auto quad = [&](const float (*c)[2], u32 rgb) {
+		poly_vertex in[16], out[16];   // (a quad clipped by 5 planes: up to 9 points)
+		for (int k = 0; k < 4; k++) {
+			float q[3];
+			for (int r = 0; r < 3; r++) q[r] = plan.T[r] + plan.X[r] * c[k][0] + plan.U[r] * plan.h + plan.Z[r] * c[k][1];
+			in[k] = poly_vertex(q[0] * plan.fx, q[1] * plan.fy);
+			std::fill(std::begin(in[k].p), std::end(in[k].p), 0.0f);
+			in[k].pz = q[2];
+		}
+		// (clipped at the near plane, and to 800 arcade pixels about the centre each way: a line passing under the
+		// camera would otherwise reach far outside the picture, where the rasterizer drops it)
+		int n = 4;
+		plane pl[5];
+		pl[0].normal.pz = 1.0f; pl[0].distance = near_z;
+		constexpr float B = 800.0f;
+		pl[1].normal.x = 1.0f; pl[1].normal.pz = B;
+		pl[2].normal.x = -1.0f; pl[2].normal.pz = B;
+		pl[3].normal.y = 1.0f; pl[3].normal.pz = B;
+		pl[4].normal.y = -1.0f; pl[4].normal.pz = B;
+		for (int k = 0; k < 5 && n >= 3; k++) {
+			n = clip_polygon(in, n, out, pl[k]);
+			for (int j = 0; j < n; j++) in[j] = out[j];
+		}
+		if (n < 3) return;
+		polygon p = tp;
+		p.num_vertices = u8(std::min(n, 8));
+		for (int k = 0; k < p.num_vertices; k++) p.v[k] = out[k];
+		model2_3d_project(&p);
+		drawn_poly &d = drawn.emplace_back();
+		m_renderer->prepare(&p, cliprect, d);
+		d.renderer = 0;
+		d.extra.checker = 0;
+		d.extra.blend = 0;
+		d.extra.luma = 255;
+		d.extra.build_rgb = rgb_t(u8(rgb >> 16), u8(rgb >> 8), u8(rgb));
+	};
+	// the grid's lines: a tenth of a square wide, every square, brighter every fifth, fading with the distance
+	constexpr int N = 14;
+	const int cx = int(std::floor(plan.mid[0] / cell)), cz = int(std::floor(plan.mid[1] / cell));
+	const float lo_x = float(cx - N) * cell, hi_x = float(cx + N) * cell, lo_z = float(cz - N) * cell, hi_z = float(cz + N) * cell;
+	const float w = 0.05f * cell;
+	const int floor_rgb[3] = { 34, 40, 54 };
+	for (int axis = 0; axis < 2; axis++)
+		for (int k = -N; k <= N; k++) {
+			const int line = (axis ? cz : cx) + k;
+			const float at = float(line) * cell;
+			const bool major = line % 5 == 0;
+			const float fade = std::max(0.0f, 1.0f - float(std::abs(k)) / float(N));
+			const int lr = major ? 120 : 70, lg = major ? 200 : 120, lb = major ? 235 : 160;
+			auto mix = [&](int a, int b) { return u32(float(b) + (float(a) - float(b)) * fade); };
+			const u32 rgb = mix(lr, floor_rgb[0]) << 16 | mix(lg, floor_rgb[1]) << 8 | mix(lb, floor_rgb[2]);
+			float c[4][2];
+			if (axis == 0) { c[0][0] = at - w; c[0][1] = lo_z; c[1][0] = at + w; c[1][1] = lo_z; c[2][0] = at + w; c[2][1] = hi_z; c[3][0] = at - w; c[3][1] = hi_z; }
+			else { c[0][0] = lo_x; c[0][1] = at - w; c[1][0] = hi_x; c[1][1] = at - w; c[2][0] = hi_x; c[2][1] = at + w; c[3][0] = lo_x; c[3][1] = at + w; }
+			quad(c, rgb);
+		}
+	// the floor itself, far beyond the grid
+	const float far = 60.0f * cell;
+	const float f[4][2] = { { plan.mid[0] - far, plan.mid[1] - far }, { plan.mid[0] + far, plan.mid[1] - far }, { plan.mid[0] + far, plan.mid[1] + far }, { plan.mid[0] - far, plan.mid[1] + far } };
+	quad(f, u32(floor_rgb[0]) << 16 | u32(floor_rgb[1]) << 8 | u32(floor_rgb[2]));
 }
 
 void model2_video::apply_view(std::vector<drawn_poly> &drawn) const
@@ -2544,7 +2840,18 @@ u32 *model2_video::geo_object_data(geo_state *geo, u32 opcode, u32 *input)
 	// (Cheats' random fighters' round-1 build: this object's, if it's a fighter's being built)
 	m_build_obj.side = -1;
 	raster->hue = -1;
+	raster->oba = oba;
+	if (m_room) {   // (the training room: the object's matrix and focus, for room_classify)
+		raster->cur_obj = int32_t(raster->objs.size());
+		auto &o = raster->objs.emplace_back();
+		memcpy(o.m, geo->matrix, sizeof o.m);
+		o.fx = geo->focus.x; o.fy = geo->focus.y; o.oba = oba; o.polys = 0; o.window = raster->cur_window;
+		memcpy(o.vp, raster->viewport, sizeof o.vp);
+	}
 	if (!m_build_parts.empty()) build_object(oba, geo->matrix, raster);
+	static FILE *oba_log = getenv("VF2_OBA_LOG") ? fopen(getenv("VF2_OBA_LOG"), "w") : nullptr;   // (tests: the objects drawn)
+	if (oba_log && m_frame_number % 30 == 0)
+		fprintf(oba_log, "%llu %08x %u %.2f %.2f %.2f\n", (unsigned long long)m_frame_number, oba, obc, geo->matrix[9], geo->matrix[10], geo->matrix[11]);
 
 	// smooth motion: the object kept with its matrix, or drawn again with the blended one
 	float kept[12];
@@ -2603,7 +2910,8 @@ u32 *model2_video::geo_object_data(geo_state *geo, u32 opcode, u32 *input)
 	m_build_obj.side = -1;
 	raster->build_tint = 0;
 	raster->hue = -1;
-	raster->hue = -1;
+	raster->oba = 0;
+	raster->cur_obj = -1;
 
 	/* move by 4 parameters */
 	return input;
@@ -2892,6 +3200,15 @@ u32 *model2_video::geo_mesh_draw(geo_state *geo, u32 opcode, u32 *input)
 	const u32 header = GEO_NEXT(input);
 	const u32 object = GEO_NEXT(input);
 	const u32 count = GEO_NEXT(input);
+	geo->raster->oba = 0x40000000u | address;   // (polygon::oba: a mesh's, by its model address)
+	if (m_room) {   // (the training room: as an object's)
+		raster_state *raster = geo->raster;
+		raster->cur_obj = int32_t(raster->objs.size());
+		auto &o = raster->objs.emplace_back();
+		memcpy(o.m, geo->matrix, sizeof o.m);
+		o.fx = geo->focus.x; o.fy = geo->focus.y; o.oba = raster->oba; o.polys = 0; o.window = raster->cur_window;
+		memcpy(o.vp, raster->viewport, sizeof o.vp);
+	}
 	auto read = [geo](u32 a) -> u32 {
 		if (a & 0x01000000) return geo->polygon_ram1[a & 0x7fff];
 		if (a & 0x00800000) return geo->polygon_rom[a & geo->polygon_rom_mask];
@@ -3261,7 +3578,7 @@ u32 *model2_video::geo_process_command(geo_state *geo, u32 opcode, u32 *input, b
 	{
 		case 0x00: input = geo_nop(geo, opcode, input);                   break;
 		case 0x01: input = geo_object_data(geo, opcode, input);           break;
-		case 0x02: input = geo_direct_data(geo, opcode, input);           break;
+		case 0x02: geo->raster->oba = 1; geo->raster->cur_obj = -2; input = geo_direct_data(geo, opcode, input); geo->raster->oba = 0; geo->raster->cur_obj = -1; break;
 		case 0x03: input = geo_window_data(geo, opcode, input);           break;
 		case 0x04: input = geo_texture_data(geo, opcode, input);          break;
 		case 0x05: input = geo_polygon_data(geo, opcode, input);          break;
@@ -3277,7 +3594,7 @@ u32 *model2_video::geo_process_command(geo_state *geo, u32 opcode, u32 *input, b
 		case 0x0f: input = geo_end(geo, opcode, input); *end_code = true; break;
 		case 0x10: input = geo_dummy(geo, opcode, input);                 break;
 		case 0x11: input = geo_object_data(geo, opcode, input);           break;
-		case 0x12: input = geo_direct_data(geo, opcode, input);           break;
+		case 0x12: geo->raster->oba = 1; geo->raster->cur_obj = -2; input = geo_direct_data(geo, opcode, input); geo->raster->oba = 0; geo->raster->cur_obj = -1; break;
 		case 0x13: input = geo_window_data(geo, opcode, input);           break;
 		case 0x14: input = geo_log_data(geo, opcode, input);              break;
 		case 0x15: input = geo_polygon_data(geo, opcode, input);          break;
@@ -3288,7 +3605,7 @@ u32 *model2_video::geo_process_command(geo_state *geo, u32 opcode, u32 *input, b
 		// (Last Bronx's own program: 1A-1C its environment map's, MAME's m_geo_mesh. Read as a light, 1A's
 		//  words left its fighters lit by nothing but the ambient light one frame in three: a flicker)
 		case 0x1a: input = mesh ? geo_mesh_mode(geo, opcode, input) : geo_light_source(geo, opcode, input); break;
-		case 0x1b: input = mesh ? geo_mesh_draw(geo, opcode, input) : geo_matrix_write(geo, opcode, input); break;
+		case 0x1b: input = mesh ? geo_mesh_draw(geo, opcode, input) : geo_matrix_write(geo, opcode, input); geo->raster->oba = 0; geo->raster->cur_obj = -1; break;
 		case 0x1c: input = mesh ? geo_mesh_flush(geo, opcode, input) : geo_translate_write(geo, opcode, input); break;
 		case 0x1d: input = geo_code_upload(geo, opcode, input);           break;
 		case 0x1e: input = geo_code_jump(geo, opcode, input);             break;

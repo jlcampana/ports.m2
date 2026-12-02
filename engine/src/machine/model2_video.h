@@ -6,6 +6,7 @@
 // the members of model2_state the functions in model2_video.cpp use, under the same names.
 #pragma once
 #include <mutex>
+#include <atomic>
 #include <unordered_map>
 #include <array>
 #include <functional>
@@ -60,6 +61,7 @@ struct m2_poly_extra_data
 	u32      build_rgb = 0;   // (Cheats' random fighters' build: drawn solid in this colour, model2_video::build_tint)
 	u16      pal = 0;         // (Cheats' random fighters' hair: 0x8000 | the palette colour it's drawn in, hair_colour)
 	u8       blend = 0;       // (drawn at half over what's behind it: model2_video::flicker_steady, the game's flicker)
+	u32      oba = 0;         // (its object's model address, polygon::oba: Display > Stage's training room)
 };
 
 class model2_renderer;
@@ -159,6 +161,17 @@ public:
 	// as the game lights them), 3 unlit (the textures at full light). Only the pictures: the game runs the same
 	void set_view(int v) { m_view = v; }
 	int m_view = 0;
+	// Display > Stage: 1 the training room (a plain floor with a grid, only the fighters): room_plan. room_shown: the
+	// last picture made had it (a fight: the 2D backdrop goes too)
+	void set_room(bool on) { m_room = on; }
+	bool room_shown(u64 frame) const { const u64 f = m_room_frame; return f && f <= frame + 1 && f + 2 >= frame; }
+	bool m_room = false;
+	std::atomic<u64> m_room_frame{ 0 };   // (the last frame drawn with it, +1: 0 none)
+	// (each object's place in the stage's frame, by its model address and its turn among this frame's objects with it:
+	// whether it has moved since it was first seen; one that hasn't is the stage's, a fence of its own)
+	struct room_seen { float rel[6]; bool moved; u64 last; };
+	std::unordered_map<u64, room_seen> m_room_seen;
+	float m_room_cell = 1.0f;   // (the grid's square, world units)
 	bool m_soft_trails = true;
 	float m_zoom = 1.0f;
 	float delay_exact() const { return float(m_delay) + m_shift; }
@@ -412,6 +425,10 @@ private:
 	void flicker_steady(std::vector<drawn_poly> &drawn, u64 frame);
 	static u64 flicker_key(const drawn_poly &d);
 	void apply_view(std::vector<drawn_poly> &drawn) const;   // (Display > Models: set_view)
+	// Display > Stage, the training room: which of the main window's objects stay (the fighters), and the floor
+	struct room_plan;
+	bool room_classify(raster_state *raster, std::vector<u8> &keep, room_plan &plan);
+	void room_floor(raster_state *raster, const room_plan &plan, const rectangle &cliprect, std::vector<drawn_poly> &drawn);
 	void geo_run(u32 *buffer, u32 start, geo_state *geo, raster_state *raster);
 	void draw_framebuffer(bitmap_rgb32 &bitmap, const rectangle &cliprect);
 	void export_list(const std::vector<drawn_poly> &list, std::vector<gpu3d_poly> &out) const;
@@ -603,6 +620,8 @@ struct model2_video::polygon
 	float           zoom = 1.0f;                    // (Display > 3D zoom: this one's, 1 outside the full-screen window)
 	u8              build = 0;      // (the random fighters' build: 2 white, 3 grey, as build_tint)
 	int16_t         hue = -1;       // (a random fighter's head: its hair's hue in 1/1000ths, hair_colour; -1 as ever)
+	u32             oba = 0;        // (its object's model address; 1: the geometrizer's direct data, 0 others)
+	int32_t         obj = -1;       // (raster_state::objs: its object, the training room's; -1 none, -2 direct data)
 };
 
 struct model2_video::quad_m2
@@ -664,6 +683,12 @@ struct model2_video::raster_state
 	plane           clip_plane[4][4];               // Polygon clipping planes
 	u8              build_tint = 0;                 // (the random fighters' build: the next polygon's, as build_tint)
 	int16_t         hue = -1;                       // (the object's polygons' hair hue: model2_video::m_hair_hue)
+	u32             oba = 0;                        // (the object being drawn's model address: polygon::oba)
+	// the training room (model2_video::m_room): this frame's objects, their matrix, focus and window, and how many
+	// polygons each made (polygon::obj); cur_obj the one being drawn (-1 none, -2 direct data)
+	struct room_obj { float m[12]; float fx, fy; u32 oba; int polys; u8 window; int16_t vp[4]; };
+	std::vector<room_obj> objs;
+	int32_t         cur_obj = -1;
 	float           fc_near = 0;                    // (the free camera's near plane for the object being set up: 0 none)
 };
 

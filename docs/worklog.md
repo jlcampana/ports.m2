@@ -183,3 +183,25 @@
   the UART at 0x1c80000. A program version also carries its recompiler map and `coin_ram`.
   `romset::prefer`/`versions` and `alt_zips`: the version chosen in the menu, from the other sets beside.
 
+- **Display > Stage: the training room** (2026-12-02, the user's wish, as Dead or Alive 6's tutorial; Last Bronx,
+  Dead or Alive and Fighting Vipers: `game::info::training_room`; settings.ini `training_room`, version 11). In a
+  fight's main window only the fighters are drawn, on a dark floor with a grid of ours; the 2D backdrop (maps 2 and 3)
+  becomes a plain wall. Generic, no table per game (`model2_video::room_classify`), from each frame's objects (their
+  matrix, focus, window and polygons: `raster_state::objs`, recorded only while it's on):
+  - the stage: the objects drawn with the rotation (each axis made unit: Fighting Vipers draws its stage with and
+    without a scale) that most pieces share, far apart (pieces x log2(2 + their extent): Last Bronx's one stage
+    matrix, Dead or Alive's pieces each in its place with the world's turn; not a head and its hair, nor a ponytail's
+    links);
+  - the fighters: the other objects within 4 times their spread (by polygons) of their weighted middle, and that have
+    moved in the stage's frame since first seen (`m_room_seen`: Fighting Vipers' fence and pole stay still). Shadows
+    stay (their own flattened matrices), and the geometrizer's direct data (Last Bronx's trails);
+  - the floor: the stage's up axis; its height the one most of the stage's polygons facing up are at (else the
+    fighters' lowest point); squares of 1 world unit (the fighters are 1.3-1.7 tall); lines a tenth of a square
+    wide (thinner, a low camera's far lines vanish), brighter every fifth, fading away from the fighters; clipped at a
+    near plane and to 800 arcade pixels about the centre (the rasterizer drops a line that reaches far past the
+    picture); the template polygon a fighter's (another window's viewport cut ours).
+  No stage matrix or fighters found: the picture as the game draws it. Checked with m2run (`VF2_ROOM=1`,
+  `VF2_ROOM_LOG=<frame>` lists the objects) in random fights of the three, and the game binary (DOA, GPU and CPU the
+  same picture). Sonic the Fighters (a ring, a lamp post and its arena's floor stay) and Virtual-On (no floor) aren't
+  on yet. `VF2_OBA_LOG=file`: every 30th frame's objects (model address, count, place).
+

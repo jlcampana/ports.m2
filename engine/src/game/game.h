@@ -132,6 +132,9 @@ struct info
 	// sea ancho.
 	bool (*wide_2d)(model2a &m) = nullptr;
 	bool wide_mirror = false;
+	// Display > Stage, the training room (model2_video::room_classify): checked in this game (the stage told from the
+	// fighters by the engine's rule: Last Bronx, Dead or Alive, Fighting Vipers)
+	bool training_room = false;
 	// las piezas del HUD que van a los bordes en un combate ancho (Display > HUD at the edges), cuando wide_2d dice que
 	// hay escenario
 	const hud_zone *hud_zones = nullptr; int n_hud_zones = 0;
