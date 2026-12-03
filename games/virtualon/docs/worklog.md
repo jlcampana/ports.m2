@@ -42,3 +42,9 @@
 
 - "GO AGAINST OTHER PLAYER!" in the attract (the link's): an Extras option to hide it?
 - Versus between two players: two boards linked, maybe through online play.
+
+## 2026-12-03: either pad plays
+
+- The twin stick's player is either pad's: player 2's pad was ignored, so with two pads (a Steam Deck with another
+  pad) the one taken as player 2 did nothing. Now each pad holds both levers and its Start is player 1's
+  (`engine/src/host/main.cpp`, `read_inputs`). Checked: two virtual pads, the second's Start alone goes to MACHINE SELECT.

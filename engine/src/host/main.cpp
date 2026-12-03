@@ -561,7 +561,12 @@ hotkey read_inputs(model2a &m, SDL_Gamepad *pads[2], pad_state ps[2], const play
 		pad_state &st = ps[p];
 		// Start is the cabinet's start button: in the arcade way it starts only with a credit (coins
 		// come from the Coin binding or the 5 and 6 keys)
-		auto press_start = [&] { st.start_delay = 0; };
+		// (game::info::start2_credit, Dead or Alive: with FREE PLAY the game ignores player 2's Start; the PC way, it's
+		//  given a credit: free play off for a moment, player 2's coin, then the Start)
+		auto press_start = [&] {
+			if (p == 1 && G.start2_credit && g_pc_mode && m.free_play()) { m.pause_free_play(40); st.coin_frames = 6; st.start_delay = 12; }
+			else st.start_delay = 0;
+		};
 		// the on-screen controls (a touch screen) are player 1's
 		if (p == 0 && overlay) {
 			static const struct { int at; uint8_t bit; } TOUCH_BITS[] = {
@@ -593,10 +598,11 @@ hotkey read_inputs(model2a &m, SDL_Gamepad *pads[2], pad_state ps[2], const play
 		if (kcoin && !key_coin_was[p] && !g_pc_mode) st.coin_frames = 6;
 		key_coin_was[p] = kcoin;
 
-		const uint8_t coin_bit = p ? IN0_COIN2 : IN0_COIN1, start_bit = p ? IN0_START2 : IN0_START1;
 		static const bool twin = G.twin_stick;
-		if (SDL_Gamepad *g = twin && p == 1 ? nullptr : pads[p]) {   // (twin_stick: the first pad is both levers')
-			uint8_t &b = in[1 + p];
+		const int pl = twin ? 0 : p;   // (twin_stick: one player, either pad's: each pad is both levers)
+		const uint8_t coin_bit = pl ? IN0_COIN2 : IN0_COIN1, start_bit = pl ? IN0_START2 : IN0_START1;
+		if (SDL_Gamepad *g = pads[p]) {
+			uint8_t &b = in[1 + pl];
 			auto btn = [&](SDL_GamepadButton x) { return SDL_GetGamepadButton(g, x); };
 			const int lx = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX), ly = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
 			const int dead = 12000;
@@ -1709,6 +1715,9 @@ int main(int argc, char **argv)
 		}
 	};
 	const auto boot_t = std::chrono::steady_clock::now();
+	// Extras, ya en el arranque: hay ajustes que el juego lee solo ahí (Dead or Alive: la región, NATION, de su
+	// EEPROM; puesta después, el primer arranque salía en japonés con USA o Export)
+	for (int i = 0; i < G.n_options && i < game::MAX_OPTIONS; i++) m.set_option(i, cfg.options[i]);
 	boot();
 	if (pace_log)
 		fprintf(stderr, "boot: %llu frames in %.3f s%s\n", (unsigned long long)game_frame, seconds_since(boot_t), skip_boot() ? ", unseen" : "");
@@ -2984,6 +2993,18 @@ int main(int argc, char **argv)
 			}
 		SDL_free(ids);
 		if (pads_swapped && pads[0] && pads[1]) std::swap(pads[0], pads[1]);
+		// (en el log: qué mando lleva cada jugador, si cambia; los de Steam con el mando real detrás, como los da SDL)
+		static std::string said;
+		std::string now;
+		for (int p = 0; p < 2; p++) {
+			char b[160];
+			if (pads[p]) snprintf(b, sizeof b, "%sP%d %s (%04x:%04x)", p ? ", " : "", p + 1, SDL_GetGamepadName(pads[p]) ? SDL_GetGamepadName(pads[p]) : "?",
+								  SDL_GetGamepadVendor(pads[p]), SDL_GetGamepadProduct(pads[p]));
+			else snprintf(b, sizeof b, "%sP%d none", p ? ", " : "", p + 1);
+			now += b;
+		}
+		if (now != said && (pads[0] || pads[1])) fprintf(stderr, "pads: %s (%d seen)\n", now.c_str(), n);
+		said = now;
 		if (!pads[0] && !pads[1]) {   // (said, for a log from a player whose pad does nothing)
 			int nj = 0;
 			SDL_free(SDL_GetJoysticks(&nj));
@@ -5224,10 +5245,12 @@ int main(int argc, char **argv)
 		if (audio) SDL_ClearAudioStream(audio);
 		// (Last Bronx: START TO SKIP con la letra del HUD del juego, de la ROM: intro::game_text)
 		static const intro::caption skip = G.intro_caption ? intro::game_text("START TO SKIP", [&](u32 a) { return m.peek32(a); }) : intro::caption{};
+		// la ventana nace oculta y se muestra con el primer frame del juego (más abajo): la intro va antes, así que
+		// se muestra aquí, o el vídeo se pinta sin verse (en la Deck seguía la pantalla de Steam de «lanzando»)
+		if (!shown && !hidden) { SDL_ShowWindow(win); SDL_RaiseWindow(win); }
 		intro::play(win, ren, f, cfg.volume / 100.0f, skip);
 	};
 	if (G.has_intro && cfg.saturn_intro && !hidden) play_intro();
-	for (int i = 0; i < G.n_options && i < game::MAX_OPTIONS; i++) m.set_option(i, cfg.options[i]);
 	while (running) {
 		const int64_t pass = passes++;
 		if (intro_now) { intro_now = false; play_intro(); }

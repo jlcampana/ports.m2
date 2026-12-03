@@ -11,6 +11,7 @@
 #     --no-build  usa el último compilado en build/release
 #     --out       dónde dejarlo (por defecto: DEST de steamdeck.ports/local.conf, /run/media/pandi/tmp, + /<id>)
 #     --rom       el zip de MAME (por defecto: $ROMS/<zip> o /run/media/pandi/Roms/isos.ports/model2/<zip>)
+#                 (y los de ALT_ZIPS de dist/game.conf que estén junto a él: las otras versiones del juego)
 #     --install   después, lo instala en este PC con el instalar.sh de steamdeck.ports (Steam cerrado)
 #     --serve     después, arranca el servidor de steamdeck.ports (tools/serve.sh)
 #
@@ -77,6 +78,11 @@ rm -rf "$STAGE" && mkdir -p "$STAGE"
 tar xzf "$TARBALL" -C "$STAGE"
 mv "$STAGE/$DIR" "$STAGE/$ID"
 cp "$ROM" "$STAGE/$ID/roms/$ZIP"
+# las otras versiones del juego (ALT_ZIPS de dist/game.conf: Menú > Arcade settings > Version), las que estén junto a la ROM
+for z in ${ALT_ZIPS:-}; do
+	if [[ -f "$(dirname "$ROM")/$z" ]]; then cp "$(dirname "$ROM")/$z" "$STAGE/$ID/roms/$z"; log "With $z"
+	else log "No $z beside the ROM (that version left out)"; fi
+done
 # la intro del jugador (Last Bronx: su vídeo de Saturn, assets/video/intro.mpg; nunca en git)
 if [[ "${INTRO:-0}" == 1 && -f "$GAME/assets/video/intro.mpg" ]]; then
 	mkdir -p "$STAGE/$ID/assets/video" && cp "$GAME/assets/video/intro.mpg" "$STAGE/$ID/assets/video/"

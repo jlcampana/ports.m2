@@ -364,6 +364,9 @@ public:
 	void set_backdrop_filter(bool smooth) { m_backdrop_smooth = smooth; }
 	// Display > HUD at the edges: in a wide fight, the game's HUD pieces (game::info::hud_zones) at the picture's sides
 	void set_hud_edges(bool on) { m_hud_edges = on; }
+	// arcade_settings::ram_coin: el ajuste de monedas de fábrica (0, una moneda un crédito) en lugar de partida gratis
+	// durante estos frames (game::info::start2_credit: la moneda del jugador 2 vale entonces)
+	void pause_free_play(int frames) { m_free_play_paused = frames; }
 	void set_soft_trails(bool on) { m_video->set_soft_trails(on); }
 	void set_view(int v) { m_video->set_view(v); }
 	// Display > Stage: the training room (model2_video::set_room; the 2D backdrop out while it's on in a fight)
@@ -574,6 +577,7 @@ private:
 	prot0229 m_prot0229;   // (Dead or Alive: game::info::prot_0229)
 	prot5881 m_prot5881;   // (Dynamite Cop: game::info::prot_5881)
 	bool m_ram_free_play = false;   // (arcade_settings::ram_coin: partida gratis, puesta cada frame)
+	int m_free_play_paused = 0;     // (pause_free_play: frames que quedan con el ajuste de fábrica)
 	i960rec::native_stats m_native_stats;
 	void map_plain_pages(i960rec::runtime &r);
 	std::unique_ptr<sharc_glue> m_tgp;

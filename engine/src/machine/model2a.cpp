@@ -1599,7 +1599,10 @@ void model2a::run_frame()
 	}
 	if (game::get().frame) game::get().frame(*this, m_options);   // (ports.m2: los Extras del juego)
 	if (game::get().in_fight) m_video->m_room_gate = game::get().in_fight(*this);   // (la sala de entrenamiento, solo en combate)
-	if (m_ram_free_play && game::get().settings == game::arcade_settings::ram_coin) write_byte(program().coin_ram ? program().coin_ram : game::get().coin_ram, u8(coin_free_play()));
+	if (m_ram_free_play && game::get().settings == game::arcade_settings::ram_coin) {
+		write_byte(program().coin_ram ? program().coin_ram : game::get().coin_ram, u8(m_free_play_paused > 0 ? 0 : coin_free_play()));
+		if (m_free_play_paused > 0) m_free_play_paused--;
+	}
 	if (game::get().settings == game::arcade_settings::eeprom_block && game::get().eeprom.ram_image && free_play()) {   // (Virtual-On: its RAM copy too)
 		const game::eeprom_layout &e = game::get().eeprom;
 		write_byte(e.ram_image + u32(e.coin_at), u8(coin_free_play() + 1));

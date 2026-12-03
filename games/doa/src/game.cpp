@@ -88,6 +88,9 @@ const hud_zone HUD[] = {
 	{ 306, 0, 496, 24, hud_move::stretch_right, 10, 10 },
 	{ 0, 39, 120, 60, hud_move::left },
 	{ 376, 39, 496, 60, hud_move::right },
+	// abajo a la derecha: el cronómetro del combate (x 411-484, y 357-378) y, en la demo, © TECMO, LTD. 1996 (x 303-484,
+	// y 353-373), a 11 px del borde: al borde de la pantalla ancha, con el mismo margen, sin estirarse
+	{ 300, 352, 496, 381, hud_move::right },
 };
 const char *const ALT_ZIPS[] = { "doab.zip", "doaa.zip", "doaab.zip", "doaae.zip" };
 info make()
@@ -106,6 +109,8 @@ info make()
 	// los ajustes del modo test van en la EEPROM ("S32A", con su suma) y el juego trabaja con una copia en RAM: el
 	// ajuste de monedas en 0x54fce8, FREE PLAY = 15 (0x8ae8c, la página COIN MODE); partida gratis lo pone cada frame
 	g.settings = arcade_settings::ram_coin; g.coin_ram = 0x54fce8; g.free_play_coin = 15;
+	// con FREE PLAY el juego no hace caso al Start del jugador 2 (ni en la demo ni para retar; con crédito, sí)
+	g.start2_credit = true;
 	// INPUT_PORTS_START( doa ): Punch 0x01, Kick 0x02, Hold (Free) 0x04
 	g.buttons[0] = "Punch"; g.buttons[1] = "Kick"; g.buttons[2] = "Hold";
 	if (&doa::N_OPTIONS_EXT) { g.options = doa::OPTIONS; g.n_options = doa::N_OPTIONS_EXT; g.frame = doa::frame; }

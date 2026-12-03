@@ -49,3 +49,25 @@
 - Extras > Region is Japan by default (the user's wish; settings.ini version 12). Widescreen checked in every region and
   version (Rev. C in Japan, USA and Export; doaa, doaab, doaae): the boot's screens, the title and the select without
   repeated tiles.
+
+## 2026-12-03: the Deck's notes
+
+- Extras > Region set to USA or Export: the first start was in Japanese. The engine set Extras' options only after the
+  boot (the PC way's unseen one), and the game takes NATION from its EEPROM image there. The options are now set
+  before the boot (`engine/src/host/main.cpp`, every game). Checked: USA shows PRESS START (Japan's is PUSH START) and
+  English texts from the first start; all six games boot and start with their default Extras.
+- "Start doesn't reach the select on the Deck": not reproduced on the PC, with the Deck's own build either
+  (`DeadOrAlive-v0.4.1-steamdeck.tar.gz`, x86-64-v3) and a virtual pad or stick. On the board (m2run) Start takes at
+  every frame of the attract, with FREE PLAY in the EEPROM or poked into RAM as the PC way does. Careful when testing:
+  the unseen boot is 1200 frames (the program's WARNING isn't shortened for DOA), so presses before ~frame 1250 are
+  lost; and VF2_KEYS sends key events, which Start (read from the keyboard's state) doesn't see.
+- **Player 2's Start** (the Deck: its own controls are player 2 with another pad as player 1). With FREE PLAY the game
+  ignores player 2's Start altogether, in the attract and to challenge (m2run: with FREE PLAY in the EEPROM or poked
+  into RAM alike; with a credit it starts). `game::info::start2_credit`: the PC way, player 2's Start turns free play
+  off for 40 frames (`model2a::pause_free_play`: the factory's coin setting, 0), inserts player 2's coin and presses
+  Start 12 frames on. Checked in the game binary: player 2 alone from the attract to the select; player 1 playing and
+  player 2 challenging (the versus select); on the Deck, Start to the select.
+- The players in a game: 0x5043a8 (0 attract, 1 player 1, 2 player 2), 0x557c24 (0, 2, 4). Found, not used.
+- **Widescreen: the fight's clock** (bottom right, x 411-484, y 357-378) stayed where 4:3 has it. A HUD zone moves it
+  to the wide screen's edge with the same 11 px margin, not stretched; the attract's © TECMO, LTD. 1996 (x 303-484, y
+  353-373) shares the band and goes with it. Checked at 16:9: a fight and the attract's demos.

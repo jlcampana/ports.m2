@@ -235,3 +235,23 @@ In [`pending.md`](../pending.md) (2026-12-02).
   Checked on all six games from the boot to the select, at 16:9, on the GPU and the CPU. `fill_sides` takes the colour
   with 2 rows in 3 of the edge (it was 3 in 4: Virtual-On's SEGA as it slides in leaves 72% of the right edge white,
   that side was black for a second).
+
+## 2026-12-03: the Steam Deck's first notes (deck.md)
+
+- **Extras before the boot**: the games' options were set after the boot, so a setting the game reads only at boot
+  (Dead or Alive's region) took a second start. Now before it; all six games boot and play with their defaults.
+- **The window shown for the intro** (Last Bronx): it's made hidden and shown with the game's first picture, and the
+  intro plays before that; `play_intro` shows it first. Checked on the Deck: the intro on screen.
+- **Pads under Steam**: a game launched by Steam sees Steam Input's virtual pads (`Steam Virtual Gamepad`, 28de:11ff);
+  SDL gives them the real pad's name and VID/PID from `SteamVirtualGamepadInfo` (Steam's file, slot by slot: on the
+  Deck, slot 0 the Deck's controls, 28de:1205, slot 1 a HORIPAD, 0f0d:01ab), so "the Deck's controls last" holds.
+  The log now says which pad each player has (`pads: P1 ... (vid:pid), P2 ...`) whenever it changes.
+- Player 2's Start must start every game from the attract (the user's wish): checked in all six with two virtual
+  pads. Fighting Vipers, Sonic, Last Bronx and Dynamite Cop already did; Dead or Alive (`start2_credit`) and Virtual-On
+  (either pad plays) were fixed.
+- Testing on the Deck over ssh (desktop mode): `steam steam://rungameid/<id>` (a shortcut's id: its appid << 32 |
+  0x02000000, from `userdata/*/config/shortcuts.vdf`), a press written into Steam's virtual pad's evdev node
+  (`/dev/input/eventN`, the one named "Microsoft X-Box 360 pad <slot>"), `spectacle -b -n -f -o` for the screen.
+- **The other versions in the Deck package**: `sdp-package.sh` copied only `ZIP`. `ALT_ZIPS` in `dist/game.conf` (Dead
+  or Alive: doab, doaa, doaab, doaae; Dynamite Cop: dyndeka2, dynamcopb, dyndeka2b) are copied too, those beside the
+  ROM. Copied to the Deck by hand (md5 checked) and each version started there (`game_version`, the log's `the game:`).

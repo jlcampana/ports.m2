@@ -17,7 +17,10 @@ in this PC's Steam (`~/Games/<DIR>`), and their Deck packages ("Ports por red") 
    the games. `engine/tools/padtest.c` lists the pads SDL sees (with their mapping) and prints the first
    one's buttons and axes (build line at its top).
 2. **Sonic the Fighters: the drift against MAME.** It drifts from MAME over time; not looked into yet.
-3. **A real Steam Deck.** None of the releases has been tried on one: all are pre-releases until then.
+3. **A real Steam Deck.** First notes in `deck.md` (2026-12-03): Dead or Alive's Start, Last Bronx's intro and
+   Virtual-On's second pad are fixed and installed on the Deck (not released yet). Left: in Game Mode with the HORIPAD
+   on, check each game's log line `pads:` (the HORI should be P1: the user saw it as P2 in Game Mode; in desktop mode
+   it's P1) and Fighting Vipers (no notes yet).
 4. **Virtual-On's versus.** The arcade's versus is two linked boards ("Twin"); later, maybe through
    online play.
 

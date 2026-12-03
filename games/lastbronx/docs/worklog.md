@@ -300,3 +300,10 @@ Watch's review (2006-07-27). From the arcade:
   the free camera's near plane (only in a list set up again for a picture, the full-screen window's,
   as the objects). Checked: paused in Nagi's attack, the camera turned 12 degrees: the trail goes with
   her, nothing left in the old view.
+
+### The Saturn intro unseen (2026-12-03)
+
+- On the Steam Deck the intro was heard but not seen: Steam's "launching" screen stayed until the attract. The
+  window is made hidden and shown with the game's first picture (the engine's quick start, later than the intro),
+  and the intro plays before that, so into a hidden window (on a PC too). `play_intro` now shows the window first
+  (`engine/src/host/main.cpp`). Checked: the intro plays whole (`LB_INTRO_SHOT` at 15 s), the game after it.

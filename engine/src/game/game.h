@@ -121,11 +121,15 @@ struct info
 	// doble palanca (Virtual-On): un solo jugador con dos palancas, la izquierda en IN1 y la derecha en IN2 (cada una
 	// con disparo 0x01 y turbo 0x02). El mando del jugador 1 las lleva las dos: stick izquierdo o cruceta y stick derecho,
 	// LT/RT los disparos y LB/RB los turbos; en el teclado, las teclas del jugador 1 la izquierda y las del 2 la derecha.
-	// El mando del jugador 2 no se usa.
+	// El mando del jugador 2 hace lo mismo (es el mismo jugador: cualquiera de los dos mandos juega).
 	bool twin_stick = false;
 	// a credit starts the game at once, without Start (Virtual-On: inserting a coin goes to MACHINE SELECT, FREE PLAY or
 	// not): the PC way, Start inserts a coin too
 	bool start_coin = false;
+	// con partida gratis el juego solo acepta el Start del jugador 1 (Dead or Alive: el 2 pide crédito, en la demo y
+	// para retar): a la manera del PC, el Start del jugador 2 quita la partida gratis unos frames, mete una moneda del
+	// jugador 2 y pulsa su Start (model2a::pause_free_play; solo arcade_settings::ram_coin)
+	bool start2_credit = false;
 	// pantalla ancha: un viewport de al menos este ancho (de 496) se ensancha (Hor+)
 	int wide_min_width = 490;
 	arcade_settings settings = arcade_settings::none;
