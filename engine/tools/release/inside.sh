@@ -30,6 +30,9 @@ cp $B/bin/$EXE "$P/$EXE" && strip "$P/$EXE"
 cp -L $DEPS/lib/libSDL3.so.0 "$P/lib/"
 cp -R "$M2/assets/ui" "$M2/assets/fonts" "$P/assets/"
 [ -d assets ] && cp -R assets/. "$P/assets/"
+# nunca el vídeo del jugador (Last Bronx: assets/video/intro.mpg, de su disco; no está en git pero sí en su carpeta):
+# assets/video/ fuera entera (su README.txt lo pone dist/extra, más abajo)
+rm -rf "$P/assets/video"
 # (el icono de SteamGridDB que bajó container.sh, si lo hay; si no, el nuestro)
 if [ -s build/icon/icon.png ]; then cp build/icon/icon.png "$P/icon.png"; else cp assets/icon/icon.png "$P/icon.png"; fi
 printf '#!/bin/sh\n# Lanzador (para Steam y el menú): arranca el juego desde su carpeta, donde guarda sus ajustes.\ncd "$(dirname "$0")" && exec ./%s "$@"\n' "$EXE" > "$P/$DIR.sh"
