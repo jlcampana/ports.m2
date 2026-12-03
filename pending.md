@@ -5,8 +5,8 @@ off as they're done (their story goes to `docs/worklog.md` or the game's own wor
 
 ## State
 
-All six games have a pre-release on the same engine (commit c42372d): sonicfighters-v0.6.0,
-fvipers-v0.5.1, virtualon-v0.2.1, doa-v0.4.1, lastbronx-v0.4.1, dynamitecop-v0.1.1. They're installed
+All six games have a pre-release on the same engine (commit bace49e, 2026-12-03): sonicfighters-v0.6.1,
+fvipers-v0.5.2, virtualon-v0.2.2, doa-v0.4.2, lastbronx-v0.4.2, dynamitecop-v0.1.2. On the Deck: these builds (by ssh). They're installed
 in this PC's Steam (`~/Games/<DIR>`), and their Deck packages ("Ports por red") are in
 `/run/media/pandi/tmp/<id>`.
 
@@ -23,6 +23,10 @@ in this PC's Steam (`~/Games/<DIR>`), and their Deck packages ("Ports por red") 
    it's P1) and Fighting Vipers (no notes yet).
 4. **Virtual-On's versus.** The arcade's versus is two linked boards ("Twin"); later, maybe through
    online play.
+
+5. **Last Bronx's earlier releases carry the Saturn intro** (`assets/video/intro.mpg`, 190 MB: the packaging copied the
+   game's local `assets/` whole; fixed in `inside.sh` for v0.4.2): v0.2.0, v0.3.0, v0.4.0, v0.4.1 here. Their assets
+   should be deleted (the user's call).
 
 ## Known, small
 
