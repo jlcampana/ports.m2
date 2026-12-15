@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Arma el paquete de un juego en el formato de ~/Projects/steamdeck.ports (su tools/package.sh), CON la
+# Arma el paquete de un juego en el formato de ~/Projects/losgatos.network/ports/steamdeck (su tools/package.sh), CON la
 # ROM del jugador y las imágenes de SteamGridDB, para instalarlo en la Steam Deck por red («Ports por
 # red», el tools/serve.sh de steamdeck.ports) o con doble clic en «Instalar <Juego>.desktop», y en un PC
 # con su instalar.sh. Como hizo Last Bronx con su local/. Lleva la ROM: es solo para uso propio, nunca se
@@ -24,7 +24,7 @@ GAME=$(pwd)
 # NAME, DIR, EXE, ZIP...
 # shellcheck source=/dev/null
 . "$GAME/dist/game.conf"
-SDP="${SDP:-$(cd "$M2/../.." && pwd)/steamdeck.ports}"   # (~/Projects/steamdeck.ports, junto a ports.m2)
+SDP="${SDP:-$(cd "$M2/.." && pwd)/steamdeck}"   # (losgatos.network/ports/steamdeck, junto a ports/m2)
 log() { printf '\e[1;34m[%s]\e[0m %s\n' "$EXE" "$*"; }
 die() { printf '\e[1;31m[%s] %s\e[0m\n' "$EXE" "$*" >&2; exit 1; }
 

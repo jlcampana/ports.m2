@@ -42,7 +42,7 @@ a cada pieza.
   es GPLv3, solo como documentación), versión base Export (`lastbrnx` rev. A).
 - Builds: Linux nativo (`engine/tools/linux/`), y paquetes Linux/Deck en el Steam Runtime 3 «sniper»
   con un **Dockerfile** (`engine/tools/docker/`). `install.sh` vale para la Deck y para Fedora (Steam
-  nativo o Flatpak). Para instalar en la Deck como los ports de `~/Projects/steamdeck.ports` (con la
+  nativo o Flatpak). Para instalar en la Deck como los ports de `~/Projects/losgatos.network/ports/steamdeck` (con la
   ROM, «Ports por red»): `engine/tools/deck/sdp-package.sh deck` (deja el paquete en su DEST,
   /run/media/pandi/tmp/<id>).
 

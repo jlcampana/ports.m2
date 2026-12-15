@@ -6,11 +6,12 @@
 #   tools/art/sgdb-urls.sh <id de SteamGridDB> > art.conf
 #
 # Necesita una API key de SteamGridDB (gratis: https://www.steamgriddb.com/profile/preferences/api)
-# en STEAMGRIDDB_API_KEY, o en ~/Projects/steamdeck.ports/local.conf. Y curl y jq.
+# en STEAMGRIDDB_API_KEY, o en ~/Projects/losgatos.network/ports/steamdeck/local.conf. Y curl y jq.
 set -euo pipefail
 GAME=${1:?SteamGridDB game id}
-if [[ -z "${STEAMGRIDDB_API_KEY:-}" && -f "$HOME/Projects/steamdeck.ports/local.conf" ]]; then
-	STEAMGRIDDB_API_KEY=$(. "$HOME/Projects/steamdeck.ports/local.conf" && echo "${STEAMGRIDDB_API_KEY:-}")
+SDP_CONF="$(cd "$(dirname "$0")/../../../.." && pwd)/steamdeck/local.conf"   # ports/steamdeck, junto a ports/m2
+if [[ -z "${STEAMGRIDDB_API_KEY:-}" && -f "$SDP_CONF" ]]; then
+	STEAMGRIDDB_API_KEY=$(. "$SDP_CONF" && echo "${STEAMGRIDDB_API_KEY:-}")
 fi
 [[ -n "${STEAMGRIDDB_API_KEY:-}" ]] || { echo "STEAMGRIDDB_API_KEY is missing" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq is missing" >&2; exit 1; }

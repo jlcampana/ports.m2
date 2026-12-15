@@ -2,7 +2,7 @@
 # Runtime 3 «sniper» de Valve (glibc 2.31: lo que trae cualquier Steam, también SteamOS) con SDL3
 # (compartida, va en el paquete) y FreeType (estática) ya compiladas en /opt/m2deps, comprobadas
 # con su SHA-256. La construye tools/release/container.sh como localhost/m2-build:sniper
-# (podman o docker), como hace ~/Projects/steamdeck.ports con su tools/docker/.
+# (podman o docker), como hace ~/Projects/losgatos.network/ports/steamdeck con su tools/docker/.
 FROM registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
 
 ARG SDL_VERSION=3.4.18
